@@ -19,6 +19,22 @@ function adminCheckPasswordRules(pw) {
   };
 }
 
+function renderPasswordChecklist(pw, ids) {
+  const r = adminCheckPasswordRules(pw);
+  const rules = [
+    { id: ids.len, ok: r.len, text: 'Minimum 8 characters' },
+    { id: ids.upper, ok: r.upper, text: 'At least 1 Capital letter (A-Z)' },
+    { id: ids.num, ok: r.num, text: 'At least 1 Number (0-9)' },
+    { id: ids.sym, ok: r.sym, text: 'At least 1 Symbol (@#$%!&*)' }
+  ];
+  rules.forEach(item => {
+    const el = document.getElementById(item.id);
+    if (!el) return;
+    el.textContent = (item.ok ? '✓ ' : '✗ ') + item.text;
+    el.className = item.ok ? 'text-emerald-600 font-semibold' : 'text-slate-500';
+  });
+}
+
 document.getElementById('btnSaveBranding').addEventListener('click', async () => {
   const name = document.getElementById('brandNameInput').value.trim() || 'Raza Tutors — Online Quran Academy';
   const phone = document.getElementById('brandPhoneInput').value.trim() || '+92 370 4161579';
@@ -124,26 +140,85 @@ function renderAdminUsersTable() {
   }).join('');
 }
 
-// Live checklist for Admin Staff Creation
-const adminNewUserPass = document.getElementById('adminNewUserPass');
-function updateAdminPassChecklist() {
-  if (!adminNewUserPass) return;
-  const r = adminCheckPasswordRules(adminNewUserPass.value);
-  const rules = [
-    { id: 'adminRuleLen', ok: r.len, text: '8+ chars' },
-    { id: 'adminRuleUpper', ok: r.upper, text: '1 Capital (A-Z)' },
-    { id: 'adminRuleNum', ok: r.num, text: '1 Number (0-9)' },
-    { id: 'adminRuleSym', ok: r.sym, text: '1 Symbol (@#$%!)' }
-  ];
-  rules.forEach(item => {
-    const el = document.getElementById(item.id);
-    if (!el) return;
-    el.textContent = (item.ok ? '✓ ' : '✗ ') + item.text;
-    el.className = item.ok ? 'text-emerald-600 font-semibold' : 'text-slate-500';
+// Live checklist for Change My Password
+const changeNewPassInput = document.getElementById('changeNewPass');
+const changeRuleIds = {
+  len: 'changeRuleLen',
+  upper: 'changeRuleUpper',
+  num: 'changeRuleNum',
+  sym: 'changeRuleSym'
+};
+if (changeNewPassInput) {
+  changeNewPassInput.addEventListener('input', () => {
+    renderPasswordChecklist(changeNewPassInput.value, changeRuleIds);
   });
 }
+
+// Change My Password Handler
+const btnChangeMyPassword = document.getElementById('btnChangeMyPassword');
+if (btnChangeMyPassword) {
+  btnChangeMyPassword.addEventListener('click', async () => {
+    const currPass = document.getElementById('changeCurrPass').value;
+    const newPass = document.getElementById('changeNewPass').value;
+    const confirmPass = document.getElementById('changeConfirmPass').value;
+
+    if (!currPass || !newPass || !confirmPass) {
+      return showToast('Teeno password fields bharna zaroori hain!');
+    }
+
+    const r = adminCheckPasswordRules(newPass);
+    if (!(r.len && r.upper && r.num && r.sym)) {
+      return showToast('Naya password weak hai! Saare 4 rules poore karein.');
+    }
+
+    if (newPass !== confirmPass) {
+      return showToast('Naya password aur Confirm password match nahi kar rahe!');
+    }
+
+    const sessionKey = typeof SESSION_KEY !== 'undefined' ? SESSION_KEY : 'sms_portal_active_user';
+    let activeUser = null;
+    try {
+      activeUser = JSON.parse(localStorage.getItem(sessionKey));
+    } catch (e) {}
+
+    if (!activeUser || !activeUser.email) {
+      return showToast('Active login session nahi mila—dobara login karein.');
+    }
+
+    const users = getRegisteredUsers();
+    const userIndex = users.findIndex(u => u.email === activeUser.email);
+    if (userIndex === -1) return showToast('Account record nahi mila!');
+
+    const currHash = await adminHashPassword(currPass);
+    const storedPass = users[userIndex].password;
+    if (storedPass !== currHash && storedPass !== currPass) {
+      return showToast('Current Password ghalat hai!');
+    }
+
+    users[userIndex].password = await adminHashPassword(newPass);
+    saveRegisteredUsers(users);
+
+    document.getElementById('changeCurrPass').value = '';
+    document.getElementById('changeNewPass').value = '';
+    document.getElementById('changeConfirmPass').value = '';
+    renderPasswordChecklist('', changeRuleIds);
+    renderAdminUsersTable();
+    showToast('Password successfully updated & encrypted!');
+  });
+}
+
+// Live checklist for Admin Staff Creation
+const adminNewUserPass = document.getElementById('adminNewUserPass');
+const adminRuleIds = {
+  len: 'adminRuleLen',
+  upper: 'adminRuleUpper',
+  num: 'adminRuleNum',
+  sym: 'adminRuleSym'
+};
 if (adminNewUserPass) {
-  adminNewUserPass.addEventListener('input', updateAdminPassChecklist);
+  adminNewUserPass.addEventListener('input', () => {
+    renderPasswordChecklist(adminNewUserPass.value, adminRuleIds);
+  });
 }
 
 const btnAdminCreateUser = document.getElementById('btnAdminCreateUser');
@@ -177,7 +252,7 @@ if (btnAdminCreateUser) {
     document.getElementById('adminNewUserName').value = '';
     document.getElementById('adminNewUserEmail').value = '';
     document.getElementById('adminNewUserPass').value = '';
-    updateAdminPassChecklist();
+    renderPasswordChecklist('', adminRuleIds);
     renderAdminUsersTable();
     showToast('Staff account securely created!');
   });
