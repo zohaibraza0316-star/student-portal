@@ -2,9 +2,9 @@
   "name": "Raza Tutors \u2014 Enterprise Quran Academy Portal",
   "short_name": "Raza Tutors",
   "description": "Offline-First Online Quran Academy Management Portal with IndexedDB, Detailed Reports & Multi-Proof Storage",
-  "id": "./index.html",
- "start_url": "/",
-"scope": "/"
+"id": "/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0f172a",
