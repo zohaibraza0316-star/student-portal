@@ -60,7 +60,7 @@ mountView(`
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600">Financial Lock Password / PIN *</label>
-          <input id="brandFinPinInput" type="text" placeholder="Default: 1234" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono" />
+          <input id="brandFinPinInput" type="password" placeholder="Enter strong PIN" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono" />
         </div>
         <div class="flex items-end">
           <button id="btnSaveBranding" type="button" class="w-full px-4 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">
@@ -80,7 +80,7 @@ mountView(`
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
         <input id="adminNewUserName" type="text" placeholder="Full Name" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         <input id="adminNewUserEmail" type="text" placeholder="Username / Email" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        <input id="adminNewUserPass" type="text" placeholder="Password" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        <input id="adminNewUserPass" type="password" placeholder="Strong Password (8+ chars)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         <select id="adminNewUserRole" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
           <option value="Staff / Teacher">Staff / Teacher</option>
           <option value="Super Admin">Super Admin</option>
@@ -88,6 +88,14 @@ mountView(`
         <button id="btnAdminCreateUser" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
           + Create Account
         </button>
+      </div>
+
+      <!-- Live Password Rules Checklist for Staff Creation -->
+      <div class="flex flex-wrap gap-x-4 gap-y-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+        <span id="adminRuleLen" class="text-slate-500">✗ 8+ chars</span>
+        <span id="adminRuleUpper" class="text-slate-500">✗ 1 Capital (A-Z)</span>
+        <span id="adminRuleNum" class="text-slate-500">✗ 1 Number (0-9)</span>
+        <span id="adminRuleSym" class="text-slate-500">✗ 1 Symbol (@#$%!)</span>
       </div>
 
       <div class="overflow-x-auto pt-3">
