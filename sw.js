@@ -1,14 +1,13 @@
 // ==========================================
 // RAZA TUTORS — 100% OFFLINE-FIRST SERVICE WORKER
-// Zero external CDN dependencies • GitHub Pages subpath safe
+// Zero external CDN dependencies • Cloudflare Pages & Clean-URL safe
 // ==========================================
-const CACHE_NAME = 'raza-tutors-offline-pwa-v5.1';
+const CACHE_NAME = 'raza-tutors-offline-pwa-v5.2';
 
 const PRECACHE_ASSETS = [
   "./",
+  "./login",
   "./auth.js",
-  "./index.html",
-  "./login.html",
   "./manifest.json",
   "./style.css",
   "./icons/icon-192.png",
@@ -49,11 +48,34 @@ const PRECACHE_ASSETS = [
   "./views/students.view.js"
 ];
 
-// 1. INSTALL: Pre-cache every single app file so offline works immediately
+// Redirect flag hatane ke liye helper (Cloudflare Pages ERR_FAILED fix)
+async function cleanResponse(response) {
+  if (!response || !response.redirected) return response;
+  const body = await response.blob();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers
+  });
+}
+
+// 1. INSTALL: Pre-cache every single app file cleanly
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      .then(async (cache) => {
+        await Promise.all(
+          PRECACHE_ASSETS.map(async (asset) => {
+            try {
+              const res = await fetch(asset, { redirect: 'follow' });
+              if (res && res.ok) {
+                const cleaned = await cleanResponse(res);
+                await cache.put(asset, cleaned);
+              }
+            } catch (e) {}
+          })
+        );
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -69,7 +91,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. FETCH: Bulletproof Offline-First Strategy (Never shows 'You are offline')
+// 3. FETCH: Bulletproof Offline-First Strategy (Cloudflare Redirect Safe)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -77,35 +99,39 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // A) Page Navigations (index.html, login.html, or directory root ./)
+  // A) Page Navigations (/, /index.html, /login, /login.html)
   if (req.mode === 'navigate') {
+    const isLogin = url.pathname.includes('login');
+    const cacheKey = isLogin ? './login' : './';
+
     event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((cached) => {
+      caches.match(cacheKey, { ignoreSearch: true }).then((cached) => {
         if (cached) {
-          // Update cache in background when online
-          fetch(req).then((fresh) => {
-            if (fresh && fresh.ok) {
-              caches.open(CACHE_NAME).then((c) => c.put(req, fresh.clone()));
-            }
-          }).catch(() => {});
+          // Background update when online
+          fetch(cacheKey, { redirect: 'follow' })
+            .then((fresh) => fresh && fresh.ok ? cleanResponse(fresh) : null)
+            .then((cleaned) => {
+              if (cleaned) caches.open(CACHE_NAME).then((c) => c.put(cacheKey, cleaned));
+            })
+            .catch(() => {});
           return cached;
         }
-        return fetch(req).then((fresh) => {
-          if (fresh && fresh.ok) {
-            const clone = fresh.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, clone));
-          }
-          return fresh;
-        }).catch(() => {
-          const fallback = url.pathname.endsWith('login.html') ? './login.html' : './index.html';
-          return caches.match(fallback, { ignoreSearch: true });
-        });
+        return fetch(cacheKey, { redirect: 'follow' })
+          .then((fresh) => fresh && fresh.ok ? cleanResponse(fresh) : fresh)
+          .then((cleaned) => {
+            if (cleaned && cleaned.ok) {
+              const clone = cleaned.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(cacheKey, clone));
+            }
+            return cleaned;
+          })
+          .catch(() => caches.match(cacheKey, { ignoreSearch: true }));
       })
     );
     return;
   }
 
-  // B) Static Assets (CSS, JS, Views, Icons, Manifest): Cache-First + Stale-While-Revalidate
+  // B) Static Assets (CSS, JS, Views, Icons, Manifest)
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       const networkFetch = fetch(req).then((fresh) => {
@@ -116,7 +142,7 @@ self.addEventListener('fetch', (event) => {
         return fresh;
       }).catch(() => null);
 
-      return cached || networkFetch.then((res) => res || caches.match('./index.html'));
+      return cached || networkFetch.then((res) => res || caches.match('./'));
     })
   );
 });
