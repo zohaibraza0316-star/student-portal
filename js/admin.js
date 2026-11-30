@@ -1,6 +1,24 @@
 // ==========================================
 // TAB 11: ADMIN BRANDING, OFFLINE HEALTH & STAFF USERS
 // ==========================================
+async function adminHashPassword(plain) {
+  const data = new TextEncoder().encode(plain);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashHex = Array.from(new Uint8Array(hashBuffer))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+  return 'sha256:' + hashHex;
+}
+
+function adminCheckPasswordRules(pw) {
+  return {
+    len: pw.length >= 8,
+    upper: /[A-Z]/.test(pw),
+    num: /[0-9]/.test(pw),
+    sym: /[^A-Za-z0-9]/.test(pw)
+  };
+}
+
 document.getElementById('btnSaveBranding').addEventListener('click', async () => {
   const name = document.getElementById('brandNameInput').value.trim() || 'Raza Tutors — Online Quran Academy';
   const phone = document.getElementById('brandPhoneInput').value.trim() || '+92 370 4161579';
@@ -83,11 +101,14 @@ function renderAdminUsersTable() {
 
   tbody.innerHTML = users.map((u, i) => {
     const isBlocked = u.status === 'Blocked';
+    const isHashed = String(u.password || '').startsWith('sha256:');
     return `
       <tr>
         <td class="py-2.5 px-4 font-semibold">${escapeHtml(u.name)}</td>
         <td class="py-2.5 px-4">${escapeHtml(u.email)}</td>
-        <td class="py-2.5 px-4 font-mono text-xs">${escapeHtml(u.password)}</td>
+        <td class="py-2.5 px-4 font-mono text-xs text-slate-500">
+          •••••••• <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${isHashed ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${isHashed ? 'Encrypted' : 'Legacy'}</span>
+        </td>
         <td class="py-2.5 px-4">${escapeHtml(u.role || 'Admin')}</td>
         <td class="py-2.5 px-4 text-center">
           <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${isBlocked ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${escapeHtml(u.status || 'Active')}</span>
@@ -103,23 +124,51 @@ function renderAdminUsersTable() {
   }).join('');
 }
 
+// Live checklist for Admin Staff Creation
+const adminNewUserPass = document.getElementById('adminNewUserPass');
+function updateAdminPassChecklist() {
+  if (!adminNewUserPass) return;
+  const r = adminCheckPasswordRules(adminNewUserPass.value);
+  const rules = [
+    { id: 'adminRuleLen', ok: r.len, text: '8+ chars' },
+    { id: 'adminRuleUpper', ok: r.upper, text: '1 Capital (A-Z)' },
+    { id: 'adminRuleNum', ok: r.num, text: '1 Number (0-9)' },
+    { id: 'adminRuleSym', ok: r.sym, text: '1 Symbol (@#$%!)' }
+  ];
+  rules.forEach(item => {
+    const el = document.getElementById(item.id);
+    if (!el) return;
+    el.textContent = (item.ok ? '✓ ' : '✗ ') + item.text;
+    el.className = item.ok ? 'text-emerald-600 font-semibold' : 'text-slate-500';
+  });
+}
+if (adminNewUserPass) {
+  adminNewUserPass.addEventListener('input', updateAdminPassChecklist);
+}
+
 const btnAdminCreateUser = document.getElementById('btnAdminCreateUser');
 if (btnAdminCreateUser) {
-  btnAdminCreateUser.addEventListener('click', () => {
+  btnAdminCreateUser.addEventListener('click', async () => {
     const name = document.getElementById('adminNewUserName').value.trim();
     const email = document.getElementById('adminNewUserEmail').value.trim().toLowerCase();
-    const password = document.getElementById('adminNewUserPass').value.trim();
+    const password = document.getElementById('adminNewUserPass').value;
     const role = document.getElementById('adminNewUserRole').value;
     if (!name || !email || !password) return showToast('Naam, Username aur Password teeno likhein!');
+
+    const r = adminCheckPasswordRules(password);
+    if (!(r.len && r.upper && r.num && r.sym)) {
+      return showToast('Strong password likhein: 8+ chars, 1 Capital, 1 Number aur 1 Symbol!');
+    }
 
     const users = getRegisteredUsers();
     if (users.find(u => u.email === email)) return showToast('Ye username pehle se mojood hai!');
 
+    const hashedPassword = await adminHashPassword(password);
     users.push({
       id: 'usr_' + Date.now(),
       name,
       email,
-      password,
+      password: hashedPassword,
       role,
       status: 'Active',
       createdAt: getTodayDateStr()
@@ -128,8 +177,9 @@ if (btnAdminCreateUser) {
     document.getElementById('adminNewUserName').value = '';
     document.getElementById('adminNewUserEmail').value = '';
     document.getElementById('adminNewUserPass').value = '';
+    updateAdminPassChecklist();
     renderAdminUsersTable();
-    showToast('Staff account created!');
+    showToast('Staff account securely created!');
   });
 }
 
