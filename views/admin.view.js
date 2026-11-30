@@ -70,6 +70,30 @@ mountView(`
       </div>
     </div>
 
+    <!-- Change My Login Password -->
+    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+      <div>
+        <h2 class="text-sm font-bold text-slate-800 uppercase">🔐 Change My Login Password</h2>
+        <p class="text-xs text-slate-500">Apna purana weak password badal kar 8+ characters ka strong encrypted password rakhein.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <input id="changeCurrPass" type="password" placeholder="Current Password" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        <input id="changeNewPass" type="password" placeholder="New Strong Password" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        <input id="changeConfirmPass" type="password" placeholder="Confirm New Password" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        <button id="btnChangeMyPassword" type="button" class="px-4 py-2 rounded-lg text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 transition">
+          🔑 Update Password
+        </button>
+      </div>
+
+      <ul class="list-disc pl-5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
+        <li id="changeRuleLen" class="text-slate-500">✗ Minimum 8 characters</li>
+        <li id="changeRuleUpper" class="text-slate-500">✗ At least 1 Capital letter (A-Z)</li>
+        <li id="changeRuleNum" class="text-slate-500">✗ At least 1 Number (0-9)</li>
+        <li id="changeRuleSym" class="text-slate-500">✗ At least 1 Symbol (@#$%!&amp;*)</li>
+      </ul>
+    </div>
+
     <!-- Staff Accounts -->
     <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -90,13 +114,13 @@ mountView(`
         </button>
       </div>
 
-      <!-- Live Password Rules Checklist for Staff Creation -->
-      <div class="flex flex-wrap gap-x-4 gap-y-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-        <span id="adminRuleLen" class="text-slate-500">✗ 8+ chars</span>
-        <span id="adminRuleUpper" class="text-slate-500">✗ 1 Capital (A-Z)</span>
-        <span id="adminRuleNum" class="text-slate-500">✗ 1 Number (0-9)</span>
-        <span id="adminRuleSym" class="text-slate-500">✗ 1 Symbol (@#$%!)</span>
-      </div>
+      <!-- Live Password Rules Checklist (Unordered List) -->
+      <ul class="list-disc pl-5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
+        <li id="adminRuleLen" class="text-slate-500">✗ Minimum 8 characters</li>
+        <li id="adminRuleUpper" class="text-slate-500">✗ At least 1 Capital letter (A-Z)</li>
+        <li id="adminRuleNum" class="text-slate-500">✗ At least 1 Number (0-9)</li>
+        <li id="adminRuleSym" class="text-slate-500">✗ At least 1 Symbol (@#$%!&amp;*)</li>
+      </ul>
 
       <div class="overflow-x-auto pt-3">
         <table class="w-full text-left border-collapse">
