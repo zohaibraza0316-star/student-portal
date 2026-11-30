@@ -73,15 +73,23 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold text-slate-700 uppercase">Password *</label>
-          <input id="signupPassword" type="password" required minlength="4" placeholder="Min 4 chars" class="mt-1 w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="signupPassword" type="password" required minlength="8" placeholder="Min 8 chars" class="mt-1 w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 uppercase">Confirm Password *</label>
-          <input id="signupConfirm" type="password" required minlength="4" placeholder="Repeat password" class="mt-1 w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="signupConfirm" type="password" required minlength="8" placeholder="Repeat password" class="mt-1 w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
       </div>
 
-      <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-md">
+      <!-- Live Password Rules Checklist -->
+      <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
+        <div id="ruleLen" class="text-slate-500">✗ Minimum 8 characters</div>
+        <div id="ruleUpper" class="text-slate-500">✗ At least 1 Capital letter (A-Z)</div>
+        <div id="ruleNum" class="text-slate-500">✗ At least 1 Number (0-9)</div>
+        <div id="ruleSym" class="text-slate-500">✗ At least 1 Symbol (@#$%!&*)</div>
+      </div>
+
+      <button id="btnSignupSubmit" type="submit" disabled class="w-full py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-md opacity-50 cursor-not-allowed">
         Create New Account
       </button>
     </form>
