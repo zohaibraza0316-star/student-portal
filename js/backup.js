@@ -69,10 +69,11 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
 });
 
 // ==========================================
-// GOOGLE DRIVE 1-CLICK CLOUD BACKUP & RESTORE
+// GOOGLE DRIVE CHUNKED CLOUD BACKUP & RESTORE
 // ==========================================
 const CLOUD_BACKUP_URL = 'https://script.google.com/macros/s/AKfycbwzU05TiJLmd0oZ_wZ0DH6c9s5Tlu0UAsjPufxasVNRd5rcOnX0LD28kzxQXN5MhXFv/exec';
 const CLOUD_SECRET_STORAGE_KEY = 'rt_cloud_backup_secret';
+const CLOUD_CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB per chunk
 
 function getCloudSecret() {
   let secret = localStorage.getItem(CLOUD_SECRET_STORAGE_KEY);
@@ -95,32 +96,48 @@ async function runCloudBackup(btn) {
 
   const originalText = btn.textContent;
   btn.disabled = true;
-  btn.textContent = '⏳ Uploading...';
 
   try {
-    const res = await fetch(CLOUD_BACKUP_URL, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'backup',
-        secret,
-        data: state
-      })
-    });
+    const fullJsonStr = JSON.stringify(state);
+    const totalChunks = Math.max(1, Math.ceil(fullJsonStr.length / CLOUD_CHUNK_SIZE));
+    const backupId = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 
-    const result = await res.json();
-    if (!result.ok) {
-      if (String(result.error || '').includes('Unauthorized')) {
-        localStorage.removeItem(CLOUD_SECRET_STORAGE_KEY);
+    for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+      btn.textContent = `⏳ Uploading (${chunkIndex + 1}/${totalChunks})...`;
+      const chunkData = fullJsonStr.slice(
+        chunkIndex * CLOUD_CHUNK_SIZE,
+        (chunkIndex + 1) * CLOUD_CHUNK_SIZE
+      );
+
+      const res = await fetch(CLOUD_BACKUP_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'backup_chunk',
+          secret,
+          backupId,
+          chunkIndex,
+          totalChunks,
+          chunkData
+        })
+      });
+
+      const result = await res.json();
+      if (!result.ok) {
+        if (String(result.error || '').includes('Unauthorized')) {
+          localStorage.removeItem(CLOUD_SECRET_STORAGE_KEY);
+        }
+        showToast('Cloud Backup Fail: ' + (result.error || 'Unknown error'));
+        return;
       }
-      showToast('Cloud Backup Fail: ' + (result.error || 'Unknown error'));
-      return;
-    }
 
-    showToast(`Cloud Backup Saved! (${result.sizeMB} MB | Total: ${result.totalBackups})`);
+      if (chunkIndex === totalChunks - 1) {
+        showToast(`Cloud Backup Saved! (${result.sizeMB} MB | Total: ${result.totalBackups})`);
+      }
+    }
   } catch (err) {
-    showToast('Cloud Backup Error: Network ya file size issue.');
+    showToast('Cloud Backup Error: Network ya connection ruk gaya.');
     console.error('Cloud Backup Error:', err);
   } finally {
     btn.disabled = false;
