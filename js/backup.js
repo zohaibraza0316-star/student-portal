@@ -67,3 +67,144 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
   a.download = `raza_tutors_${monthKey}.csv`;
   a.click();
 });
+
+// ==========================================
+// GOOGLE DRIVE 1-CLICK CLOUD BACKUP & RESTORE
+// ==========================================
+const CLOUD_BACKUP_URL = 'https://script.google.com/macros/s/AKfycbwzU05TiJLmd0oZ_wZ0DH6c9s5Tlu0UAsjPufxasVNRd5rcOnX0LD28kzxQXN5MhXFv/exec';
+const CLOUD_SECRET_STORAGE_KEY = 'rt_cloud_backup_secret';
+
+function getCloudSecret() {
+  let secret = localStorage.getItem(CLOUD_SECRET_STORAGE_KEY);
+  if (!secret) {
+    secret = prompt('Cloud Backup Secret Key enter karein (sirf 1 baar is device par save hogi):');
+    if (!secret || !secret.trim()) return null;
+    secret = secret.trim();
+    localStorage.setItem(CLOUD_SECRET_STORAGE_KEY, secret);
+  }
+  return secret;
+}
+
+async function runCloudBackup(btn) {
+  if (!navigator.onLine) {
+    showToast('Internet offline hai — Cloud Backup ke liye online hona zaroori hai.');
+    return;
+  }
+  const secret = getCloudSecret();
+  if (!secret) return;
+
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Uploading...';
+
+  try {
+    const res = await fetch(CLOUD_BACKUP_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'backup',
+        secret,
+        data: state
+      })
+    });
+
+    const result = await res.json();
+    if (!result.ok) {
+      if (String(result.error || '').includes('Unauthorized')) {
+        localStorage.removeItem(CLOUD_SECRET_STORAGE_KEY);
+      }
+      showToast('Cloud Backup Fail: ' + (result.error || 'Unknown error'));
+      return;
+    }
+
+    showToast(`Cloud Backup Saved! (${result.sizeMB} MB | Total: ${result.totalBackups})`);
+  } catch (err) {
+    showToast('Cloud Backup Error: Network ya file size issue.');
+    console.error('Cloud Backup Error:', err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+async function runCloudRestore(btn) {
+  if (!navigator.onLine) {
+    showToast('Internet offline hai — Cloud Restore ke liye online hona zaroori hai.');
+    return;
+  }
+  const secret = getCloudSecret();
+  if (!secret) return;
+
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Fetching...';
+
+  try {
+    const res = await fetch(CLOUD_BACKUP_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'restore',
+        secret
+      })
+    });
+
+    const result = await res.json();
+    if (!result.ok) {
+      if (String(result.error || '').includes('Unauthorized')) {
+        localStorage.removeItem(CLOUD_SECRET_STORAGE_KEY);
+      }
+      showToast('Cloud Restore Fail: ' + (result.error || 'Unknown error'));
+      return;
+    }
+
+    const imported = typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+    if (!imported || !Array.isArray(imported.students)) {
+      showToast('Drive par mojood backup file corrupt ya invalid hai.');
+      return;
+    }
+
+    const ok = await showConfirmModal({
+      title: 'Cloud Backup Restore Karein?',
+      message: `Latest file: ${result.fileName} (${imported.students.length} students). Restore karne se is device ka mojooda data replace ho jayega.`,
+      confirmText: 'Haan, Cloud se Restore Karein',
+      variant: 'primary'
+    });
+    if (!ok) return;
+
+    state = normalizeLoadedState(imported);
+    await saveState();
+    renderAll();
+    showToast('Cloud Backup successfully restore ho gaya!');
+  } catch (err) {
+    showToast('Cloud Restore Error: Data fetch nahi ho saka.');
+    console.error('Cloud Restore Error:', err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+(function initCloudBackupButtons() {
+  const backupBtn = document.getElementById('btnBackupJson');
+  if (!backupBtn || document.getElementById('btnCloudBackup')) return;
+
+  const cloudBackupBtn = document.createElement('button');
+  cloudBackupBtn.id = 'btnCloudBackup';
+  cloudBackupBtn.type = 'button';
+  cloudBackupBtn.className = backupBtn.className;
+  cloudBackupBtn.textContent = '☁️ Cloud Backup';
+  cloudBackupBtn.addEventListener('click', () => runCloudBackup(cloudBackupBtn));
+
+  const cloudRestoreBtn = document.createElement('button');
+  cloudRestoreBtn.id = 'btnCloudRestore';
+  cloudRestoreBtn.type = 'button';
+  cloudRestoreBtn.className = backupBtn.className;
+  cloudRestoreBtn.textContent = '☁️ Cloud Restore';
+  cloudRestoreBtn.addEventListener('click', () => runCloudRestore(cloudRestoreBtn));
+
+  backupBtn.insertAdjacentElement('afterend', cloudRestoreBtn);
+  backupBtn.insertAdjacentElement('afterend', cloudBackupBtn);
+})();
