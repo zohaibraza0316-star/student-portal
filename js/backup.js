@@ -73,7 +73,7 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
 // ==========================================
 const CLOUD_BACKUP_URL = 'https://script.google.com/macros/s/AKfycbwzU05TiJLmd0oZ_wZ0DH6c9s5Tlu0UAsjPufxasVNRd5rcOnX0LD28kzxQXN5MhXFv/exec';
 const CLOUD_SECRET_STORAGE_KEY = 'rt_cloud_backup_secret';
-const CLOUD_CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB per chunk
+const CLOUD_CHUNK_SIZE = 350 * 1024; // 350 KB per chunk (slow/mobile net friendly)
 
 function getCloudSecret() {
   let secret = localStorage.getItem(CLOUD_SECRET_STORAGE_KEY);
@@ -84,6 +84,33 @@ function getCloudSecret() {
     localStorage.setItem(CLOUD_SECRET_STORAGE_KEY, secret);
   }
   return secret;
+}
+
+function waitMs(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function postToCloudWithRetry(payloadObj, maxRetries = 3) {
+  const bodyStr = JSON.stringify(payloadObj);
+  let lastErr = null;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(CLOUD_BACKUP_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr
+      });
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxRetries) {
+        await waitMs(2000);
+      }
+    }
+  }
+  throw lastErr;
 }
 
 async function runCloudBackup(btn) {
@@ -109,21 +136,15 @@ async function runCloudBackup(btn) {
         (chunkIndex + 1) * CLOUD_CHUNK_SIZE
       );
 
-      const res = await fetch(CLOUD_BACKUP_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'backup_chunk',
-          secret,
-          backupId,
-          chunkIndex,
-          totalChunks,
-          chunkData
-        })
+      const result = await postToCloudWithRetry({
+        action: 'backup_chunk',
+        secret,
+        backupId,
+        chunkIndex,
+        totalChunks,
+        chunkData
       });
 
-      const result = await res.json();
       if (!result.ok) {
         if (String(result.error || '').includes('Unauthorized')) {
           localStorage.removeItem(CLOUD_SECRET_STORAGE_KEY);
@@ -134,10 +155,12 @@ async function runCloudBackup(btn) {
 
       if (chunkIndex === totalChunks - 1) {
         showToast(`Cloud Backup Saved! (${result.sizeMB} MB | Total: ${result.totalBackups})`);
+      } else {
+        await waitMs(300);
       }
     }
   } catch (err) {
-    showToast('Cloud Backup Error: Network ya connection ruk gaya.');
+    showToast('Cloud Backup Error: Internet slow ya disconnect ho gaya.');
     console.error('Cloud Backup Error:', err);
   } finally {
     btn.disabled = false;
@@ -158,17 +181,11 @@ async function runCloudRestore(btn) {
   btn.textContent = '⏳ Fetching...';
 
   try {
-    const res = await fetch(CLOUD_BACKUP_URL, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'restore',
-        secret
-      })
+    const result = await postToCloudWithRetry({
+      action: 'restore',
+      secret
     });
 
-    const result = await res.json();
     if (!result.ok) {
       if (String(result.error || '').includes('Unauthorized')) {
         localStorage.removeItem(CLOUD_SECRET_STORAGE_KEY);
