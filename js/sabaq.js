@@ -39,7 +39,7 @@ async function processMultipleSabaqFiles(fileList) {
   showToast(`Processing ${files.length} screenshot(s)...`);
   try {
     for (const file of files) {
-      const compressed = await compressImageFile(file, 800, 0.76);
+      const compressed = await compressImageFile(file, 800, 0.62);
       pendingSabaqImages.push(compressed);
     }
     renderPendingSabaqPreviews();
