@@ -199,7 +199,7 @@ function renderStudentDateRangeReport() {
     const noteInput = document.getElementById('parentProofNoteInput');
     const file = fileInput && fileInput.files && fileInput.files[0];
     if (!file) return showToast('Pehle screenshot image select karein!');
-    const compressed = await compressImageFile(file, 800, 0.78);
+    const compressed = await compressImageFile(file, 800, 0.65);
     state.fees[monthKey][stu.id] = {
       status: 'Under Review',
       date: '',
