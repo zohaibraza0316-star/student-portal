@@ -3,7 +3,11 @@
 // ==========================================
 function renderMarksSection() {
   const select = document.getElementById('markStudentSelect');
-  if (select) select.innerHTML = state.students.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.rollNo)} - ${escapeHtml(s.name)}</option>`).join('');
+  if (select) {
+    const prevSel = select.value;
+    select.innerHTML = state.students.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.rollNo)} - ${escapeHtml(s.name)}</option>`).join('');
+    if (prevSel && state.students.some(s => s.id === prevSel)) select.value = prevSel;
+  }
   const tbody = document.getElementById('marksTableBody');
   const empty = document.getElementById('marksEmptyState');
   if (!state.marks || state.marks.length === 0) {
@@ -28,17 +32,29 @@ function renderMarksSection() {
   }).join('');
 }
 
-document.getElementById('btnAddMarkRecord').addEventListener('click', () => {
+document.getElementById('btnAddMarkRecord').addEventListener('click', async () => {
   const studentId = document.getElementById('markStudentSelect').value;
   const testTitle = document.getElementById('markTestTitle').value.trim();
   const subject = document.getElementById('markSubject').value.trim();
-  const obtained = Number(document.getElementById('markObtained').value);
-  const total = Number(document.getElementById('markTotal').value) || 50;
-  if (!studentId || !testTitle || isNaN(obtained)) return showToast('Fill test details!');
+  const obtainedRaw = document.getElementById('markObtained').value.trim();
+  const totalRaw = document.getElementById('markTotal').value.trim();
+  const obtained = Number(obtainedRaw);
+  const total = totalRaw === '' ? 50 : Number(totalRaw);
+
+  if (!studentId || !testTitle) {
+    return showToast('Student chunein aur Test Title likhein!');
+  }
+  if (obtainedRaw === '' || !Number.isFinite(obtained) || !Number.isFinite(total) || total <= 0) {
+    return showToast('Obtained aur Total Marks sahi numbers mein likhein!');
+  }
+  if (obtained < 0 || obtained > total) {
+    return showToast(`Obtained marks 0 se ${total} ke darmiyan hone chahiye!`);
+  }
+
   state.marks.unshift({ id: 'mk_' + Date.now(), studentId, testTitle, subject, obtained, total });
   document.getElementById('markTestTitle').value = '';
   document.getElementById('markObtained').value = '';
-  saveState();
+  await saveState();
   renderMarksSection();
   showToast('Evaluation saved!');
 });
