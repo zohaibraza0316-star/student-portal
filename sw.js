@@ -2,7 +2,7 @@
 // RAZA TUTORS — 100% OFFLINE-FIRST SERVICE WORKER
 // Zero external CDN dependencies • Cloudflare Pages & Clean-URL safe
 // ==========================================
-const CACHE_NAME = 'raza-tutors-offline-pwa-v5.2';
+const CACHE_NAME = 'raza-tutors-offline-pwa-v5.3';
 
 const PRECACHE_ASSETS = [
   "./",
@@ -48,7 +48,6 @@ const PRECACHE_ASSETS = [
   "./views/students.view.js"
 ];
 
-// Redirect flag hatane ke liye helper (Cloudflare Pages ERR_FAILED fix)
 async function cleanResponse(response) {
   if (!response || !response.redirected) return response;
   const body = await response.blob();
@@ -59,7 +58,19 @@ async function cleanResponse(response) {
   });
 }
 
-// 1. INSTALL: Pre-cache every single app file cleanly
+async function fetchWithTimeout(url, options = {}, timeoutMs = 2500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(timer);
+    return res;
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -67,7 +78,7 @@ self.addEventListener('install', (event) => {
         await Promise.all(
           PRECACHE_ASSETS.map(async (asset) => {
             try {
-              const res = await fetch(asset, { redirect: 'follow' });
+              const res = await fetch(asset, { redirect: 'follow', cache: 'reload' });
               if (res && res.ok) {
                 const cleaned = await cleanResponse(res);
                 await cache.put(asset, cleaned);
@@ -80,7 +91,6 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// 2. ACTIVATE: Clean old broken caches & take control immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -91,7 +101,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. FETCH: Bulletproof Offline-First Strategy (Cloudflare Redirect Safe)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -99,50 +108,63 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // A) Page Navigations (/, /index.html, /login, /login.html)
+  // A) Page Navigations (Network-first with fast offline cache fallback)
   if (req.mode === 'navigate') {
     const isLogin = url.pathname.includes('login');
     const cacheKey = isLogin ? './login' : './';
 
     event.respondWith(
-      caches.match(cacheKey, { ignoreSearch: true }).then((cached) => {
-        if (cached) {
-          // Background update when online
-          fetch(cacheKey, { redirect: 'follow' })
-            .then((fresh) => fresh && fresh.ok ? cleanResponse(fresh) : null)
-            .then((cleaned) => {
-              if (cleaned) caches.open(CACHE_NAME).then((c) => c.put(cacheKey, cleaned));
-            })
-            .catch(() => {});
-          return cached;
-        }
-        return fetch(cacheKey, { redirect: 'follow' })
-          .then((fresh) => fresh && fresh.ok ? cleanResponse(fresh) : fresh)
-          .then((cleaned) => {
-            if (cleaned && cleaned.ok) {
-              const clone = cleaned.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(cacheKey, clone));
-            }
+      fetchWithTimeout(cacheKey, { redirect: 'follow', cache: 'no-cache' }, 2500)
+        .then(async (fresh) => {
+          if (fresh && fresh.ok) {
+            const cleaned = await cleanResponse(fresh);
+            const cache = await caches.open(CACHE_NAME);
+            cache.put(cacheKey, cleaned.clone());
             return cleaned;
-          })
-          .catch(() => caches.match(cacheKey, { ignoreSearch: true }));
-      })
+          }
+          throw new Error('Bad nav status');
+        })
+        .catch(() => caches.match(cacheKey, { ignoreSearch: true }))
     );
     return;
   }
 
-  // B) Static Assets (CSS, JS, Views, Icons, Manifest)
+  // B) Code & Style Assets (JS, CSS, JSON): Network-first with 2.5s timeout -> instant cache fallback
+  if (/\.(js|css|json)$/i.test(url.pathname)) {
+    event.respondWith(
+      fetchWithTimeout(req.url, { redirect: 'follow', cache: 'no-cache' }, 2500)
+        .then(async (fresh) => {
+          if (fresh && fresh.ok) {
+            const cleaned = await cleanResponse(fresh);
+            const cache = await caches.open(CACHE_NAME);
+            cache.put(req, cleaned.clone());
+            return cleaned;
+          }
+          throw new Error('Bad asset status');
+        })
+        .catch(async () => {
+          const cached = await caches.match(req, { ignoreSearch: true });
+          return cached || new Response('', { status: 503, statusText: 'Offline' });
+        })
+    );
+    return;
+  }
+
+  // C) Icons & Static Media: Cache-first (never fallback to HTML)
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
-      const networkFetch = fetch(req).then((fresh) => {
-        if (fresh && fresh.ok) {
-          const clone = fresh.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone));
-        }
-        return fresh;
-      }).catch(() => null);
-
-      return cached || networkFetch.then((res) => res || caches.match('./'));
+      if (cached) return cached;
+      return fetch(req, { redirect: 'follow' })
+        .then(async (fresh) => {
+          if (fresh && fresh.ok) {
+            const cleaned = await cleanResponse(fresh);
+            const cache = await caches.open(CACHE_NAME);
+            cache.put(req, cleaned.clone());
+            return cleaned;
+          }
+          return fresh;
+        })
+        .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
     })
   );
 });
