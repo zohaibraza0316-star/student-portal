@@ -17,7 +17,7 @@ function renderSalariesTable() {
           <td class="py-3 px-4 text-right font-bold text-slate-900">${formatMoney(item.amount, 'Rs')}</td>
           <td class="py-3 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${isPaid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(item.status)}</span></td>
           <td class="py-3 px-4 text-right space-x-1">
-            <button type="button" data-action="toggle-sal-status" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white">${isPaid ? 'Mark Pending' : 'Mark Paid'}</button>
+            <button type="button" data-action="toggle-sal-status" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-md text-xs font-semibold ${isPaid ? 'bg-amber-100 text-amber-800' : 'bg-emerald-600 text-white'}">${isPaid ? 'Mark Pending' : 'Mark Paid'}</button>
             <button type="button" data-action="wa-sal-slip" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700">WA Slip</button>
             <button type="button" data-action="delete-sal" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-md text-xs font-medium bg-rose-50 text-rose-700">Delete</button>
           </td>
@@ -26,19 +26,21 @@ function renderSalariesTable() {
     }).join('');
 }
 
-document.getElementById('btnAddSalary').addEventListener('click', () => {
+document.getElementById('btnAddSalary').addEventListener('click', async () => {
   const name = document.getElementById('salTeacherName').value.trim();
   const phone = document.getElementById('salTeacherPhone').value.trim();
   const month = document.getElementById('salMonth').value || getCurrentMonthStr();
   const classes = document.getElementById('salClasses').value.trim();
-  const amount = Number(document.getElementById('salAmount').value) || 0;
-  if (!name || !amount) return showToast('Enter Teacher Name & Salary!');
+  const amount = Number(document.getElementById('salAmount').value);
+  if (!name || !Number.isFinite(amount) || amount <= 0) {
+    return showToast('Teacher Name aur 0 se zyada Salary amount likhein!');
+  }
   state.salaries.unshift({ id: 'sal_' + Date.now(), name, phone, month, classes, amount, status: 'Pending' });
   document.getElementById('salTeacherName').value = '';
   document.getElementById('salTeacherPhone').value = '';
   document.getElementById('salClasses').value = '';
   document.getElementById('salAmount').value = '';
-  saveState();
+  await saveState();
   renderAll();
   showToast('Salary record saved!');
 });
