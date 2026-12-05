@@ -1,6 +1,18 @@
 // ==========================================
 // TAB 1: STUDENTS DIRECTORY, PAGINATION & MODAL
 // ==========================================
+function getNextRollNumber() {
+  let maxNum = 100;
+  (state.students || []).forEach(s => {
+    const match = String(s.rollNo || '').match(/(\d+)$/);
+    if (match) {
+      const n = parseInt(match[1], 10);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  });
+  return `ST-${maxNum + 1}`;
+}
+
 function renderStudentsTable() {
   const query = (document.getElementById('searchStudentsInput').value || '').trim().toLowerCase();
   const classFilter = document.getElementById('filterClassSelect').value;
@@ -101,7 +113,7 @@ function openStudentModal(studentId) {
     document.getElementById('studentModalTitle').textContent = 'Add New Student';
     document.getElementById('studentForm').reset();
     document.getElementById('studentIdInput').value = '';
-    document.getElementById('studentRollInput').value = `ST-${101 + state.students.length}`;
+    document.getElementById('studentRollInput').value = getNextRollNumber();
     document.getElementById('studentJoinDateInput').value = getTodayDateStr();
   }
   modal.classList.remove('hidden');
@@ -144,13 +156,32 @@ document.getElementById('btnAddStudentTop').addEventListener('click', () => open
 document.getElementById('btnCloseStudentModal').addEventListener('click', () => document.getElementById('studentModal').classList.add('hidden'));
 document.getElementById('btnCancelStudentModal').addEventListener('click', () => document.getElementById('studentModal').classList.add('hidden'));
 
-document.getElementById('studentForm').addEventListener('submit', (e) => {
+document.getElementById('studentForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const existingId = document.getElementById('studentIdInput').value;
+  const rollNo = document.getElementById('studentRollInput').value.trim();
+  const name = document.getElementById('studentNameInput').value.trim();
+  const feeRaw = document.getElementById('studentFeeInput').value.trim();
+  const monthlyFee = feeRaw === '' ? 0 : Number(feeRaw);
+
+  if (!rollNo || !name) {
+    return showToast('Roll Number aur Student Name likhna zaroori hai!');
+  }
+  if (!Number.isFinite(monthlyFee) || monthlyFee < 0) {
+    return showToast('Monthly Fee 0 ya us se zyada honi chahiye (negative allow nahi hai)!');
+  }
+
+  const duplicateRoll = state.students.find(
+    s => s.id !== existingId && String(s.rollNo || '').trim().toLowerCase() === rollNo.toLowerCase()
+  );
+  if (duplicateRoll) {
+    return showToast(`Roll No "${rollNo}" pehle se ${duplicateRoll.name} ko assign hai!`);
+  }
+
   const studentObj = {
     id: existingId || ('stu_' + Date.now()),
-    rollNo: document.getElementById('studentRollInput').value.trim(),
-    name: document.getElementById('studentNameInput').value.trim(),
+    rollNo,
+    name,
     fatherName: document.getElementById('studentFatherInput').value.trim(),
     phone: document.getElementById('studentPhoneInput').value.trim(),
     className: document.getElementById('studentClassInput').value,
@@ -158,7 +189,7 @@ document.getElementById('studentForm').addEventListener('submit', (e) => {
     classTime: document.getElementById('studentClassTimeInput').value.trim(),
     meetingLink: document.getElementById('studentMeetingLinkInput').value.trim(),
     currency: document.getElementById('studentCurrencyInput').value,
-    monthlyFee: Number(document.getElementById('studentFeeInput').value) || 0,
+    monthlyFee,
     joinDate: document.getElementById('studentJoinDateInput').value || getTodayDateStr(),
     status: document.getElementById('studentStatusInput').value,
     notes: document.getElementById('studentNotesInput').value.trim()
@@ -170,7 +201,7 @@ document.getElementById('studentForm').addEventListener('submit', (e) => {
   } else {
     state.students.push(studentObj);
   }
-  saveState();
+  await saveState();
   document.getElementById('studentModal').classList.add('hidden');
   renderAll();
   showToast('Student saved to IndexedDB!');
@@ -186,16 +217,35 @@ document.getElementById('studentsTableBody').addEventListener('click', async (e)
   if (action === 'edit-student') openStudentModal(id);
   else if (action === 'delete-student') {
     const ok = await showConfirmModal({
-      title: 'Delete Student Record?',
-      message: `Kya aap waqai "${stu ? stu.name + ' (' + stu.rollNo + ')' : 'this student'}" ko permanently delete karna chahte hain?`,
-      confirmText: 'Haan, Delete Karein',
+      title: 'Delete Student & All Linked Data?',
+      message: `Kya aap "${stu ? stu.name + ' (' + stu.rollNo + ')' : 'this student'}" ko permanently delete karna chahte hain? Is ke purane Sabaq photos, fee proofs, marks aur attendance bhi storage free karne ke liye delete ho jayenge. (Agar record rakhna hai to Cancel kar ke Status "Inactive" karein.)`,
+      confirmText: 'Haan, Permanently Delete',
       variant: 'danger'
     });
     if (!ok) return;
+
     state.students = state.students.filter(s => s.id !== id);
+    state.sabaqLogs = (state.sabaqLogs || []).filter(l => l.studentId !== id);
+    state.marks = (state.marks || []).filter(m => m.studentId !== id);
+
+    Object.keys(state.fees || {}).forEach(mk => {
+      if (state.fees[mk] && state.fees[mk][id]) {
+        delete state.fees[mk][id];
+      }
+    });
+    Object.keys(state.attendance || {}).forEach(dk => {
+      if (state.attendance[dk] && state.attendance[dk][id]) {
+        delete state.attendance[dk][id];
+        if (Object.keys(state.attendance[dk]).length === 0) {
+          delete state.attendance[dk];
+        }
+      }
+    });
+
     await saveState();
     renderAll();
-    showToast('Student deleted.');
+    if (typeof checkOfflineDiagnostics === 'function') checkOfflineDiagnostics();
+    showToast('Student aur us ka linked data clean ho gaya.');
   } else if (action === 'wa-chat') {
     if (stu) openWhatsAppChat(stu.phone, `Assalam-o-Alaikum ${stu.name}! (${state.settings.academyName})`);
   }
