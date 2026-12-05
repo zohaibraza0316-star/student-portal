@@ -1,9 +1,25 @@
 // ==========================================
-// SHARED HELPERS, DATE UTILS, CONFIRM POPUP & GALLERY MODAL
+// SHARED HELPERS, CURRENCY CONVERSION, DATE UTILS & MODALS
 // ==========================================
+function getExchangeRate(currency) {
+  const code = String(currency || 'PKR').trim().toUpperCase();
+  if (code === 'PKR' || code === 'RS') return 1;
+  const rates = (state.settings && state.settings.exchangeRates) || DEFAULT_EXCHANGE_RATES;
+  const rate = Number(rates[code]);
+  return (Number.isFinite(rate) && rate > 0) ? rate : 1;
+}
+
+function convertAmountToPkr(amount, currency = 'PKR') {
+  return (Number(amount) || 0) * getExchangeRate(currency);
+}
+
 function formatMoney(amount, currency = 'Rs') {
   if (!isFinancialUnlocked) return '<span class="fin-masked">••••••</span>';
-  return `${escapeHtml(currency)} ${Number(amount || 0).toLocaleString()}`;
+  const num = Number(amount || 0);
+  const displayVal = (currency === 'Rs' || currency === 'PKR')
+    ? Math.round(num).toLocaleString()
+    : num.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return `${escapeHtml(currency)} ${displayVal}`;
 }
 
 function showToast(msg) {
@@ -130,24 +146,31 @@ function getMonthMetrics(monthKey) {
   let proofCount = 0;
 
   activeStudents.forEach(s => {
-    const feeAmt = Number(s.monthlyFee) || 0;
+    const feePkr = convertAmountToPkr(s.monthlyFee, s.currency || 'PKR');
     const rec = monthFees[s.id];
     if (rec && rec.status === 'Paid') {
-      collected += feeAmt;
+      collected += feePkr;
     } else {
-      pending += feeAmt;
+      pending += feePkr;
       unpaidCount++;
       if (rec && rec.status === 'Under Review') proofCount++;
     }
   });
 
-  const monthSalaries = (state.salaries || [])
-    .filter(x => x.month === monthKey && x.status === 'Paid')
-    .reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+  collected = Math.round(collected);
+  pending = Math.round(pending);
 
-  const monthExpenses = (state.expenses || [])
-    .filter(x => (x.date || '').startsWith(monthKey))
-    .reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+  const monthSalaries = Math.round(
+    (state.salaries || [])
+      .filter(x => x.month === monthKey && x.status === 'Paid')
+      .reduce((sum, x) => sum + (Number(x.amount) || 0), 0)
+  );
+
+  const monthExpenses = Math.round(
+    (state.expenses || [])
+      .filter(x => (x.date || '').startsWith(monthKey))
+      .reduce((sum, x) => sum + (Number(x.amount) || 0), 0)
+  );
 
   const netProfit = collected - monthSalaries - monthExpenses;
 
@@ -169,8 +192,8 @@ function getMonthMetrics(monthKey) {
     monthExpenses,
     netProfit,
     activeCount: activeStudents.length,
-    snapCollectedTotal,
-    snapNetTotal
+    snapCollectedTotal: Math.round(snapCollectedTotal),
+    snapNetTotal: Math.round(snapNetTotal)
   };
 }
 
@@ -215,7 +238,7 @@ function showConfirmModal(options = {}) {
   const okBtn = document.getElementById('btnConfirmModalOk');
   const cancelBtn = document.getElementById('btnConfirmModalCancel');
 
-  const variant = options.variant || 'danger'; // 'danger' | 'success' | 'primary'
+  const variant = options.variant || 'danger';
   if (titleEl) titleEl.textContent = options.title || 'Confirm Karein';
   if (msgEl) msgEl.textContent = options.message || 'Kya aap waqai ye action perform karna chahte hain?';
   if (cancelBtn) cancelBtn.textContent = options.cancelText || 'Nahi (Cancel)';
