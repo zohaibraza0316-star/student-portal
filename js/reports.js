@@ -1,11 +1,58 @@
 // ==========================================
 // TAB 10: BRANDED PDF ENGINE, OFFLINE CHARTS & 10 DETAILED REPORTS
 // ==========================================
+const FINANCIAL_REPORT_TYPES = new Set(['1', '2', '3', '4', '5', '8', '10']);
+
+function getRecentMonthsList(count = 6) {
+  const list = [];
+  const now = new Date();
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    list.push(`${y}-${m}`);
+  }
+  return list;
+}
+
+function formatMultiCurrencyTotals(studentList) {
+  const totals = {};
+  studentList.forEach(s => {
+    const c = s.currency || 'PKR';
+    totals[c] = (totals[c] || 0) + (Number(s.monthlyFee) || 0);
+  });
+  const parts = Object.keys(totals).map(c => `${escapeHtml(c)} ${totals[c].toLocaleString()}`);
+  if (typeof convertAmountToPkr === 'function') {
+    const pkrTotal = studentList.reduce((acc, s) => acc + convertAmountToPkr(s.monthlyFee, s.currency), 0);
+    if (Object.keys(totals).length > 1 || (Object.keys(totals).length === 1 && !totals.PKR)) {
+      return `${parts.join(' + ')} (≈ Rs ${Math.round(pkrTotal).toLocaleString()})`;
+    }
+  }
+  return parts.join(' + ') || '0';
+}
+
+function drawLockedFinancialChart(canvas) {
+  if (!canvas || typeof setupHiDpiCanvas !== 'function') return;
+  const { ctx, w, h } = setupHiDpiCanvas(canvas);
+  const isDark = document.body.classList.contains('dark-mode');
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 14px system-ui, sans-serif';
+  ctx.fillText('🔒 Financial Chart Locked', w / 2, h / 2 - 6);
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.fillText('Upar "Unlock Financials" daba kar PIN lagayein', w / 2, h / 2 + 16);
+}
+
 function openBrandedPdfPrintWindow(reportTitle, dateRangeText, bodyHtml, isLandscape = false) {
   const cfg = state.settings || {};
   const logoHtml = cfg.logoDataUrl
     ? `<img src="${cfg.logoDataUrl}" style="width:62px;height:62px;object-fit:contain;border-radius:10px;" />`
     : `<div style="width:52px;height:52px;border-radius:12px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;">RT</div>`;
+
+  const contactBits = [];
+  if (cfg.phone) contactBits.push(`📞 Phone / WhatsApp: ${escapeHtml(cfg.phone)}`);
+  if (cfg.email) contactBits.push(`✉️ Email: ${escapeHtml(cfg.email)}`);
 
   const win = window.open('', '_blank');
   if (!win) return showToast('Popup blocked! Browser mein popups allow karein.');
@@ -13,7 +60,7 @@ function openBrandedPdfPrintWindow(reportTitle, dateRangeText, bodyHtml, isLands
     <!DOCTYPE html>
     <html>
     <head>
-      <title>${escapeHtml(reportTitle)} — ${escapeHtml(cfg.academyName)}</title>
+      <title>${escapeHtml(reportTitle)} — ${escapeHtml(cfg.academyName || 'Raza Tutors')}</title>
       <style>
         @page { size: ${isLandscape ? 'A4 landscape' : 'A4 portrait'}; margin: 10mm; }
         body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; padding: 18px; }
@@ -48,7 +95,7 @@ function openBrandedPdfPrintWindow(reportTitle, dateRangeText, bodyHtml, isLands
           ${logoHtml}
           <div>
             <h1 class="brand-title">${escapeHtml(cfg.academyName || 'Raza Tutors — Online Quran Academy')}</h1>
-            <p class="brand-sub">📞 Phone / WhatsApp: ${escapeHtml(cfg.phone || '+92 370 4161579')} | ✉️ Email: ${escapeHtml(cfg.email || 'muhammad.zohaib.748@nayapay')}</p>
+            <p class="brand-sub">${contactBits.join(' | ')}</p>
           </div>
         </div>
         <div class="rep-box">
@@ -71,24 +118,28 @@ function renderChartsAndReports() {
   const ctxFin = document.getElementById('chartFinancials');
   const ctxCourse = document.getElementById('chartCourses');
 
-  const months = Array.from(new Set([
-    ...Object.keys(state.fees || {}),
-    ...Object.keys(state.snapshots || {}),
-    '2026-09', '2026-10', getCurrentMonthStr()
-  ])).sort().slice(-6);
+  if (ctxFin) {
+    if (!isFinancialUnlocked) {
+      drawLockedFinancialChart(ctxFin);
+    } else if (typeof renderOfflineBarChart === 'function') {
+      const months = Array.from(new Set([
+        ...getRecentMonthsList(6),
+        ...Object.keys(state.fees || {}),
+        ...Object.keys(state.snapshots || {})
+      ])).sort().slice(-6);
 
-  const incomeData = months.map(m => {
-    if (state.snapshots && state.snapshots[m]) return Number(state.snapshots[m].collected) || 0;
-    return getMonthMetrics(m).collected;
-  });
-  const outflowData = months.map(m => {
-    if (state.snapshots && state.snapshots[m]) return (Number(state.snapshots[m].salaries) || 0) + (Number(state.snapshots[m].expenses) || 0);
-    const met = getMonthMetrics(m);
-    return met.monthSalaries + met.monthExpenses;
-  });
+      const incomeData = months.map(m => {
+        if (state.snapshots && state.snapshots[m]) return Number(state.snapshots[m].collected) || 0;
+        return getMonthMetrics(m).collected;
+      });
+      const outflowData = months.map(m => {
+        if (state.snapshots && state.snapshots[m]) return (Number(state.snapshots[m].salaries) || 0) + (Number(state.snapshots[m].expenses) || 0);
+        const met = getMonthMetrics(m);
+        return met.monthSalaries + met.monthExpenses;
+      });
 
-  if (ctxFin && typeof renderOfflineBarChart === 'function') {
-    renderOfflineBarChart(ctxFin, months, incomeData, outflowData);
+      renderOfflineBarChart(ctxFin, months, incomeData, outflowData);
+    }
   }
 
   const courseCounts = {};
@@ -186,6 +237,22 @@ function buildDetailedAttendanceReportHtml(monthKey, fromDate, toDate, studentFi
 
 function generateSelectedReportHtml(openPdf = false) {
   const type = document.getElementById('repTypeSelect').value;
+  const previewBox = document.getElementById('reportPreviewContainer');
+
+  // Enforce Financial Privacy Lock on all financial reports
+  if (FINANCIAL_REPORT_TYPES.has(type) && !isFinancialUnlocked) {
+    if (previewBox) {
+      previewBox.innerHTML = `
+        <div class="p-6 text-center rounded-xl border border-amber-200 bg-amber-50 text-amber-900">
+          <div class="text-lg font-extrabold mb-1">🔒 Financial Report Locked</div>
+          <p class="text-xs">Is report mein fees, salaries ya profit details hain. Dekhne ya PDF print karne ke liye upar <strong>Unlock Financials</strong> par click kar ke Admin PIN enter karein.</p>
+        </div>
+      `;
+    }
+    if (openPdf) showToast('Financial report print karne ke liye pehle "Unlock Financials" karein!');
+    return;
+  }
+
   const fromDate = document.getElementById('repFromDate').value || getMonthStartDateStr();
   const toDate = document.getElementById('repToDate').value || getMonthEndDateStr();
   const monthKey = document.getElementById('repMonthInput').value || getCurrentMonthStr();
@@ -208,27 +275,26 @@ function generateSelectedReportHtml(openPdf = false) {
     html = `
       <div class="summary-grid grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-xs">
         <div class="summary-card p-3 rounded-xl bg-white border border-slate-200"><strong>Collection Rate</strong><br><span class="text-emerald-700 font-bold text-sm">${collRate}%</span></div>
-        <div class="summary-card p-3 rounded-xl bg-white border border-slate-200"><strong>Total Outflow</strong><br><span class="text-rose-700 font-bold text-sm">Rs ${(m.monthSalaries + m.monthExpenses).toLocaleString()}</span></div>
-        <div class="summary-card p-3 rounded-xl bg-white border border-slate-200"><strong>Net Profit</strong><br><span class="text-indigo-700 font-bold text-sm">Rs ${m.netProfit.toLocaleString()}</span></div>
+        <div class="summary-card p-3 rounded-xl bg-white border border-slate-200"><strong>Total Outflow</strong><br><span class="text-rose-700 font-bold text-sm">Rs ${Math.round(m.monthSalaries + m.monthExpenses).toLocaleString()}</span></div>
+        <div class="summary-card p-3 rounded-xl bg-white border border-slate-200"><strong>Net Profit</strong><br><span class="text-indigo-700 font-bold text-sm">Rs ${Math.round(m.netProfit).toLocaleString()}</span></div>
         <div class="summary-card p-3 rounded-xl bg-white border border-slate-200"><strong>Profit Margin</strong><br><span class="text-sky-700 font-bold text-sm">${profitMargin}%</span></div>
       </div>
       <table class="w-full text-left border-collapse bg-white">
-        <thead><tr><th>Financial Metric</th><th>Scope</th><th>Value / Amount</th></tr></thead>
+        <thead><tr><th>Financial Metric</th><th>Scope</th><th>Value / Amount (PKR Equiv.)</th></tr></thead>
         <tbody>
           <tr><td>Total Enrolled Students (Active / Inactive)</td><td>All</td><td>${state.students.length} (${m.activeCount} Active / ${state.students.length - m.activeCount} Inactive)</td></tr>
-          <tr><td>Total Expected Monthly Billing (Active)</td><td>${monthKey}</td><td>Rs ${totalBilled.toLocaleString()}</td></tr>
-          <tr><td>Fees Collected (Approved / Paid)</td><td>${monthKey}</td><td><strong>Rs ${m.collected.toLocaleString()}</strong> (${collRate}%)</td></tr>
-          <tr><td>Pending Fees (Unpaid + Under Review)</td><td>${monthKey}</td><td>Rs ${m.pending.toLocaleString()} (${m.unpaidCount} students, ${m.proofCount} proofs pending)</td></tr>
-          <tr><td>Teachers Salaries Paid</td><td>${monthKey}</td><td>Rs ${m.monthSalaries.toLocaleString()}</td></tr>
-          <tr><td>Academy Operational Expenses</td><td>${monthKey}</td><td>Rs ${m.monthExpenses.toLocaleString()}</td></tr>
-          <tr><td><strong>Current Month Net Profit</strong></td><td><strong>${monthKey}</strong></td><td><strong>Rs ${m.netProfit.toLocaleString()}</strong></td></tr>
-          <tr><td><strong>Cumulative Net Profit (All Snapshots + Current)</strong></td><td><strong>All Time</strong></td><td><strong>Rs ${m.snapNetTotal.toLocaleString()}</strong></td></tr>
+          <tr><td>Total Expected Monthly Billing (Active)</td><td>${monthKey}</td><td>Rs ${Math.round(totalBilled).toLocaleString()}</td></tr>
+          <tr><td>Fees Collected (Approved / Paid)</td><td>${monthKey}</td><td><strong>Rs ${Math.round(m.collected).toLocaleString()}</strong> (${collRate}%)</td></tr>
+          <tr><td>Pending Fees (Unpaid + Under Review)</td><td>${monthKey}</td><td>Rs ${Math.round(m.pending).toLocaleString()} (${m.unpaidCount} students, ${m.proofCount} proofs pending)</td></tr>
+          <tr><td>Teachers Salaries Paid</td><td>${monthKey}</td><td>Rs ${Math.round(m.monthSalaries).toLocaleString()}</td></tr>
+          <tr><td>Academy Operational Expenses</td><td>${monthKey}</td><td>Rs ${Math.round(m.monthExpenses).toLocaleString()}</td></tr>
+          <tr><td><strong>Current Month Net Profit</strong></td><td><strong>${monthKey}</strong></td><td><strong>Rs ${Math.round(m.netProfit).toLocaleString()}</strong></td></tr>
+          <tr><td><strong>Cumulative Net Profit (All Snapshots + Current)</strong></td><td><strong>All Time</strong></td><td><strong>Rs ${Math.round(m.snapNetTotal).toLocaleString()}</strong></td></tr>
         </tbody>
       </table>`;
   } else if (type === '2') {
     title = `2. Detailed Paid Students Fee Collection (${monthKey})`;
     const paidList = scopedStudents.filter(s => monthFees[s.id] && monthFees[s.id].status === 'Paid');
-    const sumPaid = paidList.reduce((acc, s) => acc + (Number(s.monthlyFee) || 0), 0);
     html = `<table class="w-full bg-white"><thead><tr><th>Roll No</th><th>Student &amp; Father</th><th>Batch &amp; Course</th><th>Country</th><th>Paid Date</th><th>Proof</th><th>Amount</th></tr></thead><tbody>` +
       (paidList.length === 0 ? '<tr><td colspan="7">No paid records found for this month.</td></tr>' : paidList.map(s => `
         <tr>
@@ -240,12 +306,11 @@ function generateSelectedReportHtml(openPdf = false) {
           <td>${monthFees[s.id].proofImage ? '✅ Attached' : 'Manual'}</td>
           <td><strong>${escapeHtml(s.currency || 'PKR')} ${Number(s.monthlyFee).toLocaleString()}</strong></td>
         </tr>`).join('') +
-        `<tr><td colspan="6" style="text-align:right;"><strong>TOTAL COLLECTED (${paidList.length} Students):</strong></td><td><strong>${sumPaid.toLocaleString()}</strong></td></tr>`) +
+        `<tr><td colspan="6" style="text-align:right;"><strong>TOTAL COLLECTED (${paidList.length} Students):</strong></td><td><strong>${formatMultiCurrencyTotals(paidList)}</strong></td></tr>`) +
       `</tbody></table>`;
   } else if (type === '3') {
     title = `3. Fee Defaulters & Pending Dues Detailed Report (${monthKey})`;
     const unpaidList = scopedStudents.filter(s => s.status === 'Active' && (!monthFees[s.id] || monthFees[s.id].status !== 'Paid'));
-    const sumPending = unpaidList.reduce((acc, s) => acc + (Number(s.monthlyFee) || 0), 0);
     html = `<table class="w-full bg-white"><thead><tr><th>Roll No</th><th>Student &amp; Father</th><th>Phone / WhatsApp</th><th>Country</th><th>Status</th><th>Attendance</th><th>Pending Fee</th></tr></thead><tbody>` +
       (unpaidList.length === 0 ? '<tr><td colspan="7">MashaAllah! All active students have paid!</td></tr>' : unpaidList.map(s => {
         const st = (monthFees[s.id] && monthFees[s.id].status) || 'Pending';
@@ -259,7 +324,7 @@ function generateSelectedReportHtml(openPdf = false) {
           <td><strong>${escapeHtml(s.currency || 'PKR')} ${Number(s.monthlyFee).toLocaleString()}</strong></td>
         </tr>`;
       }).join('') +
-      `<tr><td colspan="6" style="text-align:right;"><strong>TOTAL PENDING (${unpaidList.length} Students):</strong></td><td><strong>${sumPending.toLocaleString()}</strong></td></tr>`) +
+      `<tr><td colspan="6" style="text-align:right;"><strong>TOTAL PENDING (${unpaidList.length} Students):</strong></td><td><strong>${formatMultiCurrencyTotals(unpaidList)}</strong></td></tr>`) +
       `</tbody></table>`;
   } else if (type === '4') {
     title = `4. Detailed Academy Expense Ledger (${fromDate} to ${toDate})`;
@@ -357,22 +422,24 @@ function generateSelectedReportHtml(openPdf = false) {
         return `<tr>
           <td><strong>${escapeHtml(k)}</strong></td>
           <td>${sn.activeStudents || 0}</td>
-          <td>Rs ${Number(sn.collected).toLocaleString()}</td>
-          <td>Rs ${Number(sn.pending || 0).toLocaleString()}</td>
-          <td>Rs ${outflow.toLocaleString()}</td>
-          <td><strong>Rs ${Number(sn.netProfit).toLocaleString()}</strong></td>
+          <td>Rs ${Math.round(Number(sn.collected)).toLocaleString()}</td>
+          <td>Rs ${Math.round(Number(sn.pending || 0)).toLocaleString()}</td>
+          <td>Rs ${Math.round(outflow).toLocaleString()}</td>
+          <td><strong>Rs ${Math.round(Number(sn.netProfit)).toLocaleString()}</strong></td>
           <td>${margin}%</td>
         </tr>`;
       }).join('')) + `</tbody></table>`;
   }
 
-  document.getElementById('reportPreviewContainer').innerHTML = `<h4 class="font-bold text-slate-900 mb-3">${escapeHtml(title)}</h4>` + html;
+  if (previewBox) {
+    previewBox.innerHTML = `<h4 class="font-bold text-slate-900 mb-3">${escapeHtml(title)}</h4>` + html;
+  }
   if (openPdf) openBrandedPdfPrintWindow(title, `Month: ${monthKey} | Range: ${fromDate} to ${toDate}`, html, isLandscape);
 }
 
 document.getElementById('btnPreviewReport').addEventListener('click', () => generateSelectedReportHtml(false));
 document.getElementById('btnPrintPdfReport').addEventListener('click', () => generateSelectedReportHtml(true));
-['repTypeSelect', 'repMonthInput', 'repStudentFilter', 'repAttModeSelect'].forEach(id => {
+['repTypeSelect', 'repMonthInput', 'repFromDate', 'repToDate', 'repStudentFilter', 'repAttModeSelect'].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('change', () => generateSelectedReportHtml(false));
 });
