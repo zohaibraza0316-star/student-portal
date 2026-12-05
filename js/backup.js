@@ -73,7 +73,8 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
 // ==========================================
 const CLOUD_BACKUP_URL = 'https://script.google.com/macros/s/AKfycbwzU05TiJLmd0oZ_wZ0DH6c9s5Tlu0UAsjPufxasVNRd5rcOnX0LD28kzxQXN5MhXFv/exec';
 const CLOUD_SECRET_STORAGE_KEY = 'rt_cloud_backup_secret';
-const CLOUD_CHUNK_SIZE = 350 * 1024; // 350 KB per chunk (slow/mobile net friendly)
+const CLOUD_LAST_BACKUP_KEY = 'rt_cloud_last_backup_meta';
+const CLOUD_CHUNK_SIZE = 350 * 1024; // 350 KB per chunk
 
 function getCloudSecret() {
   let secret = localStorage.getItem(CLOUD_SECRET_STORAGE_KEY);
@@ -84,6 +85,93 @@ function getCloudSecret() {
     localStorage.setItem(CLOUD_SECRET_STORAGE_KEY, secret);
   }
   return secret;
+}
+
+function getCloudBackupMeta() {
+  try {
+    const raw = localStorage.getItem(CLOUD_LAST_BACKUP_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCloudBackupMeta(patch) {
+  const updated = { ...getCloudBackupMeta(), ...patch };
+  try {
+    localStorage.setItem(CLOUD_LAST_BACKUP_KEY, JSON.stringify(updated));
+  } catch (err) {
+    console.warn('Could not save backup status meta:', err);
+  }
+  return updated;
+}
+
+function formatCloudBackupTime(ts) {
+  if (!ts) return '';
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const now = new Date();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+
+  const timeStr = date.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+
+  if (date.toDateString() === now.toDateString()) {
+    return `Today, ${timeStr}`;
+  }
+  if (date.toDateString() === yesterday.toDateString()) {
+    return `Yesterday, ${timeStr}`;
+  }
+  const dateStr = date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short'
+  });
+  return `${dateStr}, ${timeStr}`;
+}
+
+function updateCloudStatusBadge(mode) {
+  const badge = document.getElementById('cloudBackupStatusBadge');
+  if (!badge) return;
+
+  const meta = getCloudBackupMeta();
+  let text = '☁️ Last Backup: Never';
+  let title = 'Abhi tak is device se koi Cloud Backup save nahi hua.';
+  let borderColor = 'rgba(148, 163, 184, 0.45)';
+  let bgColor = 'rgba(148, 163, 184, 0.12)';
+
+  if (mode === 'uploading') {
+    text = '⏳ Backing up...';
+    title = 'Google Drive par backup upload ho raha hai...';
+    borderColor = 'rgba(59, 130, 246, 0.5)';
+    bgColor = 'rgba(59, 130, 246, 0.14)';
+  } else if (meta.lastStatus === 'failed') {
+    if (meta.lastSuccessAt) {
+      text = `⚠️ Failed | Saved: ${formatCloudBackupTime(meta.lastSuccessAt)}`;
+      title = `Aakhri koshish fail hui (${meta.lastError || 'Network error'}). Pichla safe backup: ${formatCloudBackupTime(meta.lastSuccessAt)} (${meta.sizeMB || '?'} MB).`;
+      borderColor = 'rgba(245, 158, 11, 0.55)';
+      bgColor = 'rgba(245, 158, 11, 0.14)';
+    } else {
+      text = '⚠️ Backup Failed';
+      title = `Backup fail hua: ${meta.lastError || 'Network error'}`;
+      borderColor = 'rgba(239, 68, 68, 0.55)';
+      bgColor = 'rgba(239, 68, 68, 0.14)';
+    }
+  } else if (meta.lastSuccessAt) {
+    text = `✅ Saved: ${formatCloudBackupTime(meta.lastSuccessAt)}`;
+    title = `Last Cloud Backup: ${new Date(meta.lastSuccessAt).toLocaleString()} | Size: ${meta.sizeMB || '?'} MB | Drive Backups: ${meta.totalBackups || '?'}`;
+    borderColor = 'rgba(16, 185, 129, 0.5)';
+    bgColor = 'rgba(16, 185, 129, 0.14)';
+  }
+
+  badge.textContent = text;
+  badge.title = title;
+  badge.style.borderColor = borderColor;
+  badge.style.background = bgColor;
 }
 
 function waitMs(ms) {
@@ -123,6 +211,7 @@ async function runCloudBackup(btn) {
 
   const originalText = btn.textContent;
   btn.disabled = true;
+  updateCloudStatusBadge('uploading');
 
   try {
     const fullJsonStr = JSON.stringify(state);
@@ -149,17 +238,39 @@ async function runCloudBackup(btn) {
         if (String(result.error || '').includes('Unauthorized')) {
           localStorage.removeItem(CLOUD_SECRET_STORAGE_KEY);
         }
+        saveCloudBackupMeta({
+          lastStatus: 'failed',
+          lastAttemptAt: Date.now(),
+          lastError: result.error || 'Unknown error'
+        });
+        updateCloudStatusBadge();
         showToast('Cloud Backup Fail: ' + (result.error || 'Unknown error'));
         return;
       }
 
       if (chunkIndex === totalChunks - 1) {
+        saveCloudBackupMeta({
+          lastStatus: 'saved',
+          lastSuccessAt: Date.now(),
+          lastAttemptAt: Date.now(),
+          sizeMB: result.sizeMB,
+          totalBackups: result.totalBackups,
+          fileName: result.fileName || '',
+          lastError: ''
+        });
+        updateCloudStatusBadge();
         showToast(`Cloud Backup Saved! (${result.sizeMB} MB | Total: ${result.totalBackups})`);
       } else {
         await waitMs(300);
       }
     }
   } catch (err) {
+    saveCloudBackupMeta({
+      lastStatus: 'failed',
+      lastAttemptAt: Date.now(),
+      lastError: 'Internet slow ya disconnect ho gaya.'
+    });
+    updateCloudStatusBadge();
     showToast('Cloud Backup Error: Internet slow ya disconnect ho gaya.');
     console.error('Cloud Backup Error:', err);
   } finally {
@@ -239,8 +350,25 @@ async function runCloudRestore(btn) {
   cloudRestoreBtn.textContent = '☁️ Cloud Restore';
   cloudRestoreBtn.addEventListener('click', () => runCloudRestore(cloudRestoreBtn));
 
+  const statusBadge = document.createElement('span');
+  statusBadge.id = 'cloudBackupStatusBadge';
+  statusBadge.style.cssText = [
+    'display:inline-flex',
+    'align-items:center',
+    'font-size:12px',
+    'font-weight:600',
+    'padding:5px 10px',
+    'border-radius:999px',
+    'border:1px solid rgba(148,163,184,0.45)',
+    'background:rgba(148,163,184,0.12)',
+    'color:inherit',
+    'white-space:nowrap',
+    'user-select:none'
+  ].join(';');
+
+  backupBtn.insertAdjacentElement('afterend', statusBadge);
   backupBtn.insertAdjacentElement('afterend', cloudRestoreBtn);
   backupBtn.insertAdjacentElement('afterend', cloudBackupBtn);
-})();
 
-s
+  updateCloudStatusBadge();
+})();
