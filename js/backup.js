@@ -62,18 +62,20 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
     (state.fees[monthKey] && state.fees[monthKey][s.id]) ? state.fees[monthKey][s.id].status : 'Pending'
   ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
   const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `raza_tutors_${monthKey}.csv`;
   a.click();
+  URL.revokeObjectURL(url);
 });
 
 // ==========================================
-// IMAGE AUTO-COMPRESSION & EXISTING PHOTO OPTIMIZER
+// EXISTING PHOTO OPTIMIZER & DUPLICATE CLEANER
 // ==========================================
 const IMG_COMPRESS_MAX_DIM = 1000;
-const IMG_COMPRESS_QUALITY = 0.68;
-const IMG_SKIP_UNDER_CHARS = 60000; // ~45 KB binary se chhoti images skip hongi
+const IMG_COMPRESS_QUALITY = 0.65;
+const IMG_SKIP_UNDER_CHARS = 60000;
 
 function compressImageDataUrl(dataUrl, maxDim = IMG_COMPRESS_MAX_DIM, quality = IMG_COMPRESS_QUALITY) {
   return new Promise((resolve) => {
@@ -113,36 +115,10 @@ function compressImageDataUrl(dataUrl, maxDim = IMG_COMPRESS_MAX_DIM, quality = 
   });
 }
 
-// Reusable global helper — nayi uploads ke liye baqi JS files isay call kar sakti hain
-window.compressImageFile = function (file, maxDim = IMG_COMPRESS_MAX_DIM, quality = IMG_COMPRESS_QUALITY) {
-  return new Promise((resolve, reject) => {
-    if (!file) {
-      resolve('');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      const rawUrl = String(ev.target.result || '');
-      if (!file.type || !file.type.startsWith('image/')) {
-        resolve(rawUrl);
-        return;
-      }
-      if (rawUrl.length < IMG_SKIP_UNDER_CHARS) {
-        resolve(rawUrl);
-        return;
-      }
-      const compressed = await compressImageDataUrl(rawUrl, maxDim, quality);
-      resolve(compressed);
-    };
-    reader.onerror = () => reject(new Error('Image read failed'));
-    reader.readAsDataURL(file);
-  });
-};
-
 async function runOptimizeAllPhotos(btn) {
   const ok = await showConfirmModal({
-    title: 'Sab Purani Photos Compress Karein?',
-    message: 'Yeh mojooda database ki bhaari photos ko readable JPEG format (max 1000px) mein shrink kar dega. Academy logo aur chhoti images skip hongi. Pehle Cloud Backup save hona zaroori hai.',
+    title: 'Sab Purani Photos Optimize Karein?',
+    message: 'Yeh bhaari photos ko readable JPEG mein compress aur Sabaq ki duplicate copies clean kar dega. Academy logo skip hoga.',
     confirmText: 'Haan, Optimize Karein',
     variant: 'primary'
   });
@@ -153,8 +129,10 @@ async function runOptimizeAllPhotos(btn) {
   btn.textContent = '🗜️ Scanning...';
 
   try {
-    const cloned = JSON.parse(JSON.stringify(state));
-    const beforeLen = JSON.stringify(cloned).length;
+    const rawFromDb = (await idbGetState()) || state;
+    const beforeLen = new Blob([JSON.stringify(rawFromDb)]).size;
+
+    const cloned = normalizeLoadedState(JSON.parse(JSON.stringify(state)));
     let compressedCount = 0;
     let scannedCount = 0;
 
@@ -195,20 +173,21 @@ async function runOptimizeAllPhotos(btn) {
 
     await walk(cloned, '');
 
-    if (compressedCount === 0) {
-      showToast('Sab photos pehle se optimized hain.');
-      return;
-    }
-
-    const afterLen = JSON.stringify(cloned).length;
+    const afterLen = new Blob([JSON.stringify(cloned)]).size;
     const beforeMB = (beforeLen / (1024 * 1024)).toFixed(2);
     const afterMB = (afterLen / (1024 * 1024)).toFixed(2);
+
+    if (compressedCount === 0 && afterLen >= beforeLen) {
+      showToast(`Sab photos aur duplicates pehle se optimized hain (${afterMB} MB).`);
+      return;
+    }
 
     state = cloned;
     await saveState();
     renderAll();
+    if (typeof checkOfflineDiagnostics === 'function') checkOfflineDiagnostics();
 
-    showToast(`${compressedCount} photos optimized! (${beforeMB} MB se ${afterMB} MB) — Ab 1 baar Cloud Backup zaroor karein.`);
+    showToast(`Optimized! (${beforeMB} MB se ${afterMB} MB) — Ab 1 baar Cloud Backup zaroor karein.`);
   } catch (err) {
     showToast('Photo optimization fail ho gaya — purana data safe hai.');
     console.error('Optimize Photos Error:', err);
@@ -224,7 +203,7 @@ async function runOptimizeAllPhotos(btn) {
 const CLOUD_BACKUP_URL = 'https://script.google.com/macros/s/AKfycbwzU05TiJLmd0oZ_wZ0DH6c9s5Tlu0UAsjPufxasVNRd5rcOnX0LD28kzxQXN5MhXFv/exec';
 const CLOUD_SECRET_STORAGE_KEY = 'rt_cloud_backup_secret';
 const CLOUD_LAST_BACKUP_KEY = 'rt_cloud_last_backup_meta';
-const CLOUD_CHUNK_SIZE = 350 * 1024; // 350 KB per chunk
+const CLOUD_CHUNK_SIZE = 350 * 1024;
 
 function getCloudSecret() {
   let secret = localStorage.getItem(CLOUD_SECRET_STORAGE_KEY);
