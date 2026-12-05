@@ -79,7 +79,6 @@ function renderSabaqAndTimetable() {
     `).join('');
   }
 
-  // Filter Sabaq Logs
   const stuFilter = (document.getElementById('filterSabaqStudent') || {}).value || 'ALL';
   const catFilter = (document.getElementById('filterSabaqCategory') || {}).value || 'ALL';
   const q = ((document.getElementById('searchSabaqInput') || {}).value || '').trim().toLowerCase();
@@ -133,7 +132,6 @@ function renderSabaqAndTimetable() {
   }).join('');
 }
 
-// Multi-File Selection Listener
 const sabaqProofFileInput = document.getElementById('sabaqProofFile');
 if (sabaqProofFileInput) {
   sabaqProofFileInput.addEventListener('change', async (e) => {
@@ -142,7 +140,6 @@ if (sabaqProofFileInput) {
   });
 }
 
-// Drag & Drop support on Dropzone
 const sabaqDropzone = document.getElementById('sabaqDropzone');
 if (sabaqDropzone) {
   ['dragenter', 'dragover'].forEach(evt => {
@@ -164,13 +161,11 @@ if (sabaqDropzone) {
   });
 }
 
-// "+ Add More Photos" button in preview strip
 const btnAddAnotherSabaqPhoto = document.getElementById('btnAddAnotherSabaqPhoto');
 if (btnAddAnotherSabaqPhoto && sabaqProofFileInput) {
   btnAddAnotherSabaqPhoto.addEventListener('click', () => sabaqProofFileInput.click());
 }
 
-// Add More Photos to an EXISTING saved Sabaq record
 const sabaqAddMoreExistingFile = document.getElementById('sabaqAddMoreExistingFile');
 if (sabaqAddMoreExistingFile) {
   sabaqAddMoreExistingFile.addEventListener('change', async (e) => {
@@ -180,12 +175,12 @@ if (sabaqAddMoreExistingFile) {
     if (!item) return;
 
     showToast(`Adding ${files.length} photo(s)...`);
-    const existing = getSabaqImages(item);
+    const existing = [...getSabaqImages(item)];
     for (const file of files) {
-      existing.push(await compressImageFile(file, 800, 0.76));
+      existing.push(await compressImageFile(file, 800, 0.62));
     }
     item.proofImages = existing;
-    item.proofImage = existing[0] || '';
+    delete item.proofImage;
     sabaqAddMoreExistingFile.value = '';
     activeExistingSabaqPhotoId = null;
     await saveState();
@@ -271,7 +266,6 @@ document.getElementById('btnAddSabaqRecord').addEventListener('click', async () 
     sabaq,
     revision,
     rating,
-    proofImage: savedImages[0] || '',
     proofImages: savedImages
   });
 
