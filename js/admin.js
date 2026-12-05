@@ -37,18 +37,23 @@ function renderPasswordChecklist(pw, ids) {
 
 document.getElementById('btnSaveBranding').addEventListener('click', async () => {
   const name = document.getElementById('brandNameInput').value.trim() || 'Raza Tutors — Online Quran Academy';
-  const phone = document.getElementById('brandPhoneInput').value.trim() || '+92 370 4161579';
-  const email = document.getElementById('brandEmailInput').value.trim() || 'muhammad.zohaib.748@nayapay';
-  const pin = document.getElementById('brandFinPinInput').value.trim() || '1234';
+  const phone = document.getElementById('brandPhoneInput').value.trim();
+  const email = document.getElementById('brandEmailInput').value.trim();
+  const pin = document.getElementById('brandFinPinInput').value.trim() || (state.settings && state.settings.financialPin) || '1234';
   const logoInput = document.getElementById('brandLogoInput');
   const file = logoInput && logoInput.files && logoInput.files[0];
 
   let logoUrl = (state.settings && state.settings.logoDataUrl) || '';
   if (file) {
-    logoUrl = await compressImageFile(file, 300, 0.85);
+    logoUrl = typeof compressLogoFile === 'function'
+      ? await compressLogoFile(file, 300)
+      : await compressImageFile(file, 300, 0.85);
+    logoInput.value = '';
   }
 
+  // Spread existing settings so exchangeRates & NayaPay details stay intact
   state.settings = {
+    ...(state.settings || {}),
     academyName: name,
     phone,
     email,
@@ -118,6 +123,7 @@ function renderAdminUsersTable() {
   tbody.innerHTML = users.map((u, i) => {
     const isBlocked = u.status === 'Blocked';
     const isHashed = String(u.password || '').startsWith('sha256:');
+    const isSelf = currentLoggedInUser && u.email === currentLoggedInUser.email;
     return `
       <tr>
         <td class="py-2.5 px-4 font-semibold">${escapeHtml(u.name)}</td>
@@ -130,7 +136,7 @@ function renderAdminUsersTable() {
           <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${isBlocked ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${escapeHtml(u.status || 'Active')}</span>
         </td>
         <td class="py-2.5 px-4 text-right space-x-2">
-          ${i === 0 ? '<span class="text-xs text-slate-400 italic">Owner</span>' : `
+          ${i === 0 || isSelf ? '<span class="text-xs text-slate-400 italic">Owner</span>' : `
             <button type="button" data-toggle-user="${escapeHtml(u.id)}" class="text-xs text-amber-700 font-bold hover:underline">${isBlocked ? 'Unblock' : 'Block'}</button>
             <button type="button" data-del-user="${escapeHtml(u.id)}" class="text-xs text-rose-600 font-bold hover:underline">Delete</button>
           `}
@@ -140,7 +146,6 @@ function renderAdminUsersTable() {
   }).join('');
 }
 
-// Live checklist for Change My Password
 const changeNewPassInput = document.getElementById('changeNewPass');
 const changeRuleIds = {
   len: 'changeRuleLen',
@@ -154,7 +159,6 @@ if (changeNewPassInput) {
   });
 }
 
-// Change My Password Handler
 const btnChangeMyPassword = document.getElementById('btnChangeMyPassword');
 if (btnChangeMyPassword) {
   btnChangeMyPassword.addEventListener('click', async () => {
@@ -207,7 +211,6 @@ if (btnChangeMyPassword) {
   });
 }
 
-// Live checklist for Admin Staff Creation
 const adminNewUserPass = document.getElementById('adminNewUserPass');
 const adminRuleIds = {
   len: 'adminRuleLen',
@@ -224,6 +227,9 @@ if (adminNewUserPass) {
 const btnAdminCreateUser = document.getElementById('btnAdminCreateUser');
 if (btnAdminCreateUser) {
   btnAdminCreateUser.addEventListener('click', async () => {
+    if (currentLoggedInUser && currentLoggedInUser.role && currentLoggedInUser.role !== 'Super Admin') {
+      return showToast('Sirf Super Admin naya staff account bana sakta hai!');
+    }
     const name = document.getElementById('adminNewUserName').value.trim();
     const email = document.getElementById('adminNewUserEmail').value.trim().toLowerCase();
     const password = document.getElementById('adminNewUserPass').value;
@@ -261,10 +267,16 @@ if (btnAdminCreateUser) {
 const adminUsersTableBody = document.getElementById('adminUsersTableBody');
 if (adminUsersTableBody) {
   adminUsersTableBody.addEventListener('click', async (e) => {
+    if (currentLoggedInUser && currentLoggedInUser.role && currentLoggedInUser.role !== 'Super Admin') {
+      return showToast('Sirf Super Admin accounts manage kar sakta hai!');
+    }
     const delBtn = e.target.closest('button[data-del-user]');
     if (delBtn) {
       const id = delBtn.getAttribute('data-del-user');
-      const target = getRegisteredUsers().find(u => u.id === id);
+      const users = getRegisteredUsers();
+      const idx = users.findIndex(u => u.id === id);
+      if (idx <= 0) return showToast('Owner account delete nahi ho sakta!');
+      const target = users[idx];
       const ok = await showConfirmModal({
         title: 'Delete Staff Account?',
         message: `Kya aap "${target ? target.name : 'this user'}" ka login account permanently delete karna chahte hain?`,
@@ -272,7 +284,7 @@ if (adminUsersTableBody) {
         variant: 'danger'
       });
       if (!ok) return;
-      saveRegisteredUsers(getRegisteredUsers().filter(u => u.id !== id));
+      saveRegisteredUsers(users.filter(u => u.id !== id));
       renderAdminUsersTable();
       showToast('Account deleted!');
       return;
@@ -280,7 +292,10 @@ if (adminUsersTableBody) {
     const togBtn = e.target.closest('button[data-toggle-user]');
     if (togBtn) {
       const id = togBtn.getAttribute('data-toggle-user');
-      const target = getRegisteredUsers().find(u => u.id === id);
+      const users = getRegisteredUsers();
+      const idx = users.findIndex(u => u.id === id);
+      if (idx <= 0) return showToast('Owner account block nahi ho sakta!');
+      const target = users[idx];
       const nextSt = target && target.status === 'Blocked' ? 'Active' : 'Blocked';
       const ok = await showConfirmModal({
         title: nextSt === 'Blocked' ? 'Block Staff Account?' : 'Unblock Staff Account?',
@@ -289,8 +304,7 @@ if (adminUsersTableBody) {
         variant: nextSt === 'Blocked' ? 'danger' : 'success'
       });
       if (!ok) return;
-      const users = getRegisteredUsers().map(u => u.id === id ? { ...u, status: nextSt } : u);
-      saveRegisteredUsers(users);
+      saveRegisteredUsers(users.map(u => u.id === id ? { ...u, status: nextSt } : u));
       renderAdminUsersTable();
       showToast('Account status updated!');
     }
