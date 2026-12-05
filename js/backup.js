@@ -69,6 +69,156 @@ document.getElementById('btnExportCsv').addEventListener('click', () => {
 });
 
 // ==========================================
+// IMAGE AUTO-COMPRESSION & EXISTING PHOTO OPTIMIZER
+// ==========================================
+const IMG_COMPRESS_MAX_DIM = 1000;
+const IMG_COMPRESS_QUALITY = 0.68;
+const IMG_SKIP_UNDER_CHARS = 60000; // ~45 KB binary se chhoti images skip hongi
+
+function compressImageDataUrl(dataUrl, maxDim = IMG_COMPRESS_MAX_DIM, quality = IMG_COMPRESS_QUALITY) {
+  return new Promise((resolve) => {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+      resolve(dataUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          resolve(dataUrl);
+          return;
+        }
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const targetW = Math.max(1, Math.round(w * scale));
+        const targetH = Math.max(1, Math.round(h * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressed.length < dataUrl.length ? compressed : dataUrl);
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+// Reusable global helper — nayi uploads ke liye baqi JS files isay call kar sakti hain
+window.compressImageFile = function (file, maxDim = IMG_COMPRESS_MAX_DIM, quality = IMG_COMPRESS_QUALITY) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      resolve('');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const rawUrl = String(ev.target.result || '');
+      if (!file.type || !file.type.startsWith('image/')) {
+        resolve(rawUrl);
+        return;
+      }
+      if (rawUrl.length < IMG_SKIP_UNDER_CHARS) {
+        resolve(rawUrl);
+        return;
+      }
+      const compressed = await compressImageDataUrl(rawUrl, maxDim, quality);
+      resolve(compressed);
+    };
+    reader.onerror = () => reject(new Error('Image read failed'));
+    reader.readAsDataURL(file);
+  });
+};
+
+async function runOptimizeAllPhotos(btn) {
+  const ok = await showConfirmModal({
+    title: 'Sab Purani Photos Compress Karein?',
+    message: 'Yeh mojooda database ki bhaari photos ko readable JPEG format (max 1000px) mein shrink kar dega. Academy logo aur chhoti images skip hongi. Pehle Cloud Backup save hona zaroori hai.',
+    confirmText: 'Haan, Optimize Karein',
+    variant: 'primary'
+  });
+  if (!ok) return;
+
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '🗜️ Scanning...';
+
+  try {
+    const cloned = JSON.parse(JSON.stringify(state));
+    const beforeLen = JSON.stringify(cloned).length;
+    let compressedCount = 0;
+    let scannedCount = 0;
+
+    async function walk(node, keyName) {
+      if (typeof node === 'string') {
+        if (!node.startsWith('data:image/')) return node;
+        scannedCount++;
+        if (keyName && /logo/i.test(keyName)) return node;
+        if (node.length < IMG_SKIP_UNDER_CHARS) return node;
+
+        btn.textContent = `🗜️ Optimizing (${scannedCount})...`;
+        const optimized = await compressImageDataUrl(node);
+        if (optimized.length < node.length) {
+          compressedCount++;
+          return optimized;
+        }
+        return node;
+      }
+
+      if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) {
+          node[i] = await walk(node[i], keyName);
+        }
+        return node;
+      }
+
+      if (node && typeof node === 'object') {
+        const keys = Object.keys(node);
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          node[k] = await walk(node[k], k);
+        }
+        return node;
+      }
+
+      return node;
+    }
+
+    await walk(cloned, '');
+
+    if (compressedCount === 0) {
+      showToast('Sab photos pehle se optimized hain.');
+      return;
+    }
+
+    const afterLen = JSON.stringify(cloned).length;
+    const beforeMB = (beforeLen / (1024 * 1024)).toFixed(2);
+    const afterMB = (afterLen / (1024 * 1024)).toFixed(2);
+
+    state = cloned;
+    await saveState();
+    renderAll();
+
+    showToast(`${compressedCount} photos optimized! (${beforeMB} MB se ${afterMB} MB) — Ab 1 baar Cloud Backup zaroor karein.`);
+  } catch (err) {
+    showToast('Photo optimization fail ho gaya — purana data safe hai.');
+    console.error('Optimize Photos Error:', err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+// ==========================================
 // GOOGLE DRIVE CHUNKED CLOUD BACKUP & RESTORE
 // ==========================================
 const CLOUD_BACKUP_URL = 'https://script.google.com/macros/s/AKfycbwzU05TiJLmd0oZ_wZ0DH6c9s5Tlu0UAsjPufxasVNRd5rcOnX0LD28kzxQXN5MhXFv/exec';
@@ -350,6 +500,13 @@ async function runCloudRestore(btn) {
   cloudRestoreBtn.textContent = '☁️ Cloud Restore';
   cloudRestoreBtn.addEventListener('click', () => runCloudRestore(cloudRestoreBtn));
 
+  const optimizeBtn = document.createElement('button');
+  optimizeBtn.id = 'btnOptimizePhotos';
+  optimizeBtn.type = 'button';
+  optimizeBtn.className = backupBtn.className;
+  optimizeBtn.textContent = '🗜️ Optimize Photos';
+  optimizeBtn.addEventListener('click', () => runOptimizeAllPhotos(optimizeBtn));
+
   const statusBadge = document.createElement('span');
   statusBadge.id = 'cloudBackupStatusBadge';
   statusBadge.style.cssText = [
@@ -367,6 +524,7 @@ async function runCloudRestore(btn) {
   ].join(';');
 
   backupBtn.insertAdjacentElement('afterend', statusBadge);
+  backupBtn.insertAdjacentElement('afterend', optimizeBtn);
   backupBtn.insertAdjacentElement('afterend', cloudRestoreBtn);
   backupBtn.insertAdjacentElement('afterend', cloudBackupBtn);
 
