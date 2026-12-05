@@ -1,10 +1,10 @@
 {
-  "name": "Raza Tutors \u2014 Enterprise Quran Academy Portal",
+  "name": "Raza Tutors — Enterprise Quran Academy Portal",
   "short_name": "Raza Tutors",
   "description": "Offline-First Online Quran Academy Management Portal with IndexedDB, Detailed Reports & Multi-Proof Storage",
-"id": "/",
-  "start_url": "/",
-  "scope": "/",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0f172a",
@@ -14,13 +14,13 @@
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icons/icon.svg",
