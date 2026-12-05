@@ -31,7 +31,7 @@ function getUsers() {
       ...u,
       role: u.role || (index === 0 ? 'Super Admin' : 'Staff / Teacher'),
       status: u.status || 'Active',
-      createdAt: u.createdAt || '2026-11-08'
+      createdAt: u.createdAt || new Date().toISOString().slice(0, 10)
     }));
   } catch (e) {
     return [];
@@ -56,7 +56,7 @@ function showAlert(msg, isError = true) {
 
 if (document.getElementById('loginForm')) {
   if (localStorage.getItem(SESSION_KEY)) {
-    window.location.href = 'index.html';
+    window.location.replace('./');
   }
 
   const tabLoginBtn = document.getElementById('tabLoginBtn');
@@ -80,7 +80,11 @@ if (document.getElementById('loginForm')) {
     tabLoginBtn.className = 'py-2 rounded-lg text-sm font-semibold tab-btn-inactive transition';
     signupForm.classList.remove('hidden');
     loginForm.classList.add('hidden');
-    authAlert.classList.add('hidden');
+    if (getUsers().length > 0) {
+      showAlert('Admin account pehle se mojood hai — security ke liye naye staff accounts sirf Admin panel ke andar se banenge.', true);
+    } else {
+      authAlert.classList.add('hidden');
+    }
   });
 
   document.getElementById('toggleLoginPass').addEventListener('click', function () {
@@ -94,7 +98,6 @@ if (document.getElementById('loginForm')) {
     }
   });
 
-  // Live Password Strength Checklist
   function updateSignupChecklist() {
     if (!signupPasswordInput) return;
     const r = checkPasswordRules(signupPasswordInput.value);
@@ -111,7 +114,8 @@ if (document.getElementById('loginForm')) {
       el.className = item.ok ? 'text-emerald-600 font-semibold' : 'text-slate-500';
     });
     if (btnSignupSubmit) {
-      const allOk = r.len && r.upper && r.num && r.sym;
+      const locked = getUsers().length > 0;
+      const allOk = !locked && r.len && r.upper && r.num && r.sym;
       btnSignupSubmit.disabled = !allOk;
       btnSignupSubmit.classList.toggle('opacity-50', !allOk);
       btnSignupSubmit.classList.toggle('cursor-not-allowed', !allOk);
@@ -123,9 +127,14 @@ if (document.getElementById('loginForm')) {
     updateSignupChecklist();
   }
 
-  // Create Account Submit
   signupForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const users = getUsers();
+    if (users.length > 0) {
+      showAlert('Public signup band hai! Naya account sirf Super Admin portal ke andar se bana sakta hai.', true);
+      return;
+    }
+
     const name = document.getElementById('signupName').value.trim();
     const email = document.getElementById('signupEmail').value.trim().toLowerCase();
     const password = signupPasswordInput.value;
@@ -141,13 +150,6 @@ if (document.getElementById('loginForm')) {
       return;
     }
 
-    const users = getUsers();
-    if (users.find(u => u.email === email)) {
-      showAlert('Is Email/Username par pehle se account bana hua hai!', true);
-      return;
-    }
-
-    const isFirstUser = users.length === 0;
     const today = new Date().toISOString().slice(0, 10);
     const hashedPassword = await hashPassword(password);
 
@@ -156,19 +158,18 @@ if (document.getElementById('loginForm')) {
       name,
       email,
       password: hashedPassword,
-      role: isFirstUser ? 'Super Admin' : 'Staff / Teacher',
+      role: 'Super Admin',
       status: 'Active',
       createdAt: today
     });
 
     saveUsers(users);
-    showAlert('Account securely ban gaya hai! Ab aap Login kar sakte hain.', false);
+    showAlert('Super Admin account securely ban gaya hai! Ab aap Login kar sakte hain.', false);
     signupForm.reset();
     updateSignupChecklist();
     setTimeout(() => tabLoginBtn.click(), 1000);
   });
 
-  // Login Submit (with automatic legacy plain-text migration to SHA-256)
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = document.getElementById('loginEmail').value.trim().toLowerCase();
@@ -190,7 +191,6 @@ if (document.getElementById('loginForm')) {
       return;
     }
 
-    // Purana plain-text password login par khud SHA-256 mein convert ho jayega
     if (!String(matched.password).startsWith('sha256:')) {
       matched.password = hashedInput;
       saveUsers(users);
@@ -202,6 +202,6 @@ if (document.getElementById('loginForm')) {
       email: matched.email,
       role: matched.role
     }));
-    window.location.href = 'index.html';
+    window.location.replace('./');
   });
 }
