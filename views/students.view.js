@@ -21,6 +21,9 @@ mountView(`
           <option value="EUR">EUR</option>
           <option value="USD">USD</option>
           <option value="GBP">GBP</option>
+          <option value="SAR">SAR</option>
+          <option value="CAD">CAD</option>
+          <option value="AUD">AUD</option>
         </select>
         <select id="filterStatusSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
           <option value="ALL">All Status</option>
