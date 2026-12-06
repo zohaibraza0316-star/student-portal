@@ -7,7 +7,7 @@ body {
   background-color: #f1f5f9;
   color: #0f172a;
   transition: background-color 0.2s, color 0.2s;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .auth-bg {
@@ -47,19 +47,22 @@ body {
   background-color: rgba(148, 163, 184, 0.6);
 }
 
-.sidebar-collapsed .sidebar-panel {
-  width: 72px;
-}
+/* Desktop-only collapsed sidebar so mobile drawer layout never breaks */
+@media (min-width: 768px) {
+  .sidebar-collapsed .sidebar-panel {
+    width: 72px;
+  }
 
-.sidebar-collapsed .nav-label,
-.sidebar-collapsed .brand-text {
-  display: none !important;
-}
+  .sidebar-collapsed .nav-label,
+  .sidebar-collapsed .brand-text {
+    display: none !important;
+  }
 
-.sidebar-collapsed .tab-btn {
-  justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
+  .sidebar-collapsed .tab-btn {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
 
 /* Mobile Responsive Sidebar Drawer with Independent Scroll */
@@ -79,9 +82,11 @@ body {
     transform: translateX(0);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   }
-  body.mobile-sidebar-open .nav-label,
-  body.mobile-sidebar-open .brand-text {
+  body.mobile-sidebar-open .nav-label {
     display: inline !important;
+  }
+  body.mobile-sidebar-open .brand-text {
+    display: block !important;
   }
   body.mobile-sidebar-open #mobileSidebarBackdrop {
     display: block;
@@ -144,6 +149,7 @@ body {
 
 /* Dark Mode Styling */
 body.dark-mode {
+  color-scheme: dark;
   background-color: #090d16;
   color: #f1f5f9;
 }
@@ -160,6 +166,15 @@ body.dark-mode .bg-slate-100 {
   background-color: #0f172a !important;
   border-color: #334155 !important;
   color: #cbd5e1 !important;
+}
+
+body.dark-mode tbody tr:hover {
+  background-color: rgba(51, 65, 85, 0.55) !important;
+}
+
+body.dark-mode .dropzone-active {
+  border-color: #6366f1 !important;
+  background-color: rgba(79, 70, 229, 0.22) !important;
 }
 
 body.dark-mode .text-slate-900,
