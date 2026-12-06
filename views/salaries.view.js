@@ -22,7 +22,7 @@ mountView(`
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600">Salary Amount (Rs) *</label>
-          <input id="salAmount" type="number" min="0" placeholder="15000" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <input id="salAmount" type="number" min="1" placeholder="15000" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </div>
         <div class="flex items-end">
           <button id="btnAddSalary" type="button" class="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
