@@ -25,7 +25,6 @@ mountView(`
           <select id="demoStatus" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
             <option value="Scheduled">Scheduled</option>
             <option value="Trial Taken - Follow Up">Trial Taken - Follow Up</option>
-            <option value="Converted (Enrolled)">Converted (Enrolled)</option>
             <option value="Not Interested">Not Interested</option>
           </select>
         </div>
