@@ -1,12 +1,12 @@
 // ==========================================
-// RAZA TUTORS — 100% OFFLINE-FIRST SERVICE WORKER
-// Zero external CDN dependencies • Cloudflare Pages & Clean-URL safe
+// RAZA TUTORS — OFFLINE-FIRST + FIREBASE SAFE SERVICE WORKER
 // ==========================================
-const CACHE_NAME = 'raza-tutors-offline-pwa-v5.3';
+const CACHE_NAME = 'raza-tutors-offline-pwa-v5.4';
 
 const PRECACHE_ASSETS = [
   "./",
   "./login",
+  "./login.html",
   "./auth.js",
   "./manifest.json",
   "./style.css",
@@ -14,6 +14,7 @@ const PRECACHE_ASSETS = [
   "./icons/icon-512.png",
   "./icons/icon.svg",
   "./vendor/tailwind-offline.css",
+  "./js/firebase.js",
   "./js/admin.js",
   "./js/attendance.js",
   "./js/backup.js",
@@ -106,12 +107,33 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  // 1) Firebase SDK static modules: Cache-first so app still boots 100% offline
+  if (url.origin === 'https://www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then(async (fresh) => {
+          if (fresh && fresh.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            cache.put(req, fresh.clone());
+          }
+          return fresh;
+        });
+      })
+    );
+    return;
+  }
+
+  // 2) Bypass all external APIs (Firestore real-time sync, Firebase Auth, Google APIs)
   if (url.origin !== self.location.origin) return;
 
   // A) Page Navigations (Network-first with fast offline cache fallback)
   if (req.mode === 'navigate') {
     const isLogin = url.pathname.includes('login');
-    const cacheKey = isLogin ? './login' : './';
+    const cacheKey = isLogin
+      ? (url.pathname.endsWith('.html') ? './login.html' : './login')
+      : './';
 
     event.respondWith(
       fetchWithTimeout(cacheKey, { redirect: 'follow', cache: 'no-cache' }, 2500)
@@ -124,7 +146,17 @@ self.addEventListener('fetch', (event) => {
           }
           throw new Error('Bad nav status');
         })
-        .catch(() => caches.match(cacheKey, { ignoreSearch: true }))
+        .catch(async () => {
+          const direct = await caches.match(cacheKey, { ignoreSearch: true });
+          if (direct) return direct;
+          if (isLogin) {
+            return (
+              (await caches.match('./login.html', { ignoreSearch: true })) ||
+              (await caches.match('./login', { ignoreSearch: true }))
+            );
+          }
+          return caches.match('./', { ignoreSearch: true });
+        })
     );
     return;
   }
