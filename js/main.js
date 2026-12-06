@@ -1,51 +1,52 @@
 // ==========================================
-// STARTUP, LIVE DAILY DATE SYNC, SHELL CONTROLS & NAVIGATION
+// STARTUP, FIREBASE AUTH GUARD, LIVE SYNC, SHELL CONTROLS & NAVIGATION
 // ==========================================
 (function bootstrapPortal() {
-  // 1. Strict Login & Blocked-User Guard (stops execution before dashboard loads)
-  const activeUserRaw = localStorage.getItem(SESSION_KEY);
-  if (!activeUserRaw) {
-    window.location.replace('login.html');
-    return;
+  function waitForFirebase(timeoutMs = 8000) {
+    if (window.FB) return Promise.resolve(window.FB);
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (fb) => {
+        if (settled) return;
+        settled = true;
+        resolve(fb || null);
+      };
+      window.addEventListener('firebase-ready', () => done(window.FB), { once: true });
+      setTimeout(() => done(window.FB || null), timeoutMs);
+    });
   }
 
-  try {
-    currentLoggedInUser = JSON.parse(activeUserRaw);
-    if (!currentLoggedInUser || !currentLoggedInUser.email) {
-      localStorage.removeItem(SESSION_KEY);
-      window.location.replace('login.html');
-      return;
+  function applyUserToShell(userObj) {
+    if (!userObj) return;
+    currentLoggedInUser = userObj;
+    const nameEl = document.getElementById('loggedInUserName');
+    const roleEl = document.getElementById('loggedInUserRole');
+    if (nameEl && currentLoggedInUser.name) nameEl.textContent = currentLoggedInUser.name;
+    if (roleEl) roleEl.textContent = currentLoggedInUser.role || 'Super Admin';
+    const adminTabBtn = document.getElementById('tabBtnAdmin');
+    if (adminTabBtn) {
+      adminTabBtn.classList.toggle('hidden', Boolean(currentLoggedInUser.role && currentLoggedInUser.role !== 'Super Admin'));
     }
+  }
 
-    const savedUsers = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    if (Array.isArray(savedUsers) && savedUsers.length > 0) {
-      const matched = savedUsers.find(
-        u => u.id === currentLoggedInUser.id || u.email === currentLoggedInUser.email
-      );
-      if (!matched || matched.status === 'Blocked') {
+  // Fast local session cache hydration (prevents UI flash while Firebase Auth initializes)
+  const activeUserRaw = localStorage.getItem(SESSION_KEY);
+  if (activeUserRaw) {
+    try {
+      const parsed = JSON.parse(activeUserRaw);
+      if (parsed && parsed.email) {
+        applyUserToShell(parsed);
+      } else {
         localStorage.removeItem(SESSION_KEY);
-        window.location.replace('login.html');
-        return;
       }
+    } catch (e) {
+      localStorage.removeItem(SESSION_KEY);
     }
-  } catch (e) {
-    localStorage.removeItem(SESSION_KEY);
-    window.location.replace('login.html');
-    return;
   }
 
   // Apply saved Dark Mode on startup
   if (localStorage.getItem(THEME_KEY) === 'true') {
     document.body.classList.add('dark-mode');
-  }
-
-  const nameEl = document.getElementById('loggedInUserName');
-  const roleEl = document.getElementById('loggedInUserRole');
-  if (nameEl && currentLoggedInUser.name) nameEl.textContent = currentLoggedInUser.name;
-  if (roleEl) roleEl.textContent = currentLoggedInUser.role || 'Super Admin';
-  if (currentLoggedInUser.role && currentLoggedInUser.role !== 'Super Admin') {
-    const adminTabBtn = document.getElementById('tabBtnAdmin');
-    if (adminTabBtn) adminTabBtn.classList.add('hidden');
   }
 
   function syncLiveDefaultDates(forceAll = false) {
@@ -146,7 +147,7 @@
     });
   }
 
-  // Logout Button
+  // Logout Button (Firebase SignOut + Clean Local Session)
   const btnLogout = document.getElementById('btnLogout');
   if (btnLogout) {
     btnLogout.addEventListener('click', async () => {
@@ -157,6 +158,14 @@
         variant: 'danger'
       });
       if (!ok) return;
+      if (typeof stopFirestoreSync === 'function') stopFirestoreSync();
+      if (window.FB && window.FB.auth) {
+        try {
+          await window.FB.signOut(window.FB.auth);
+        } catch (e) {
+          console.warn('Firebase signOut warning:', e);
+        }
+      }
       localStorage.removeItem(SESSION_KEY);
       window.location.replace('login.html');
     });
@@ -242,8 +251,8 @@
     });
   });
 
-  // Safe IndexedDB Initialization (never silently overwrites DB on read error)
-  (async function initPortal() {
+  // 1) Safe IndexedDB Initialization (instant offline-first render)
+  const localReadyPromise = (async function initPortal() {
     try {
       const idbData = await idbGetState();
       if (idbData && Array.isArray(idbData.students)) {
@@ -252,10 +261,10 @@
         const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY) || localStorage.getItem('sms_portal_data_v3');
         if (legacyRaw) {
           state = normalizeLoadedState(JSON.parse(legacyRaw));
-          await saveState();
+          await idbSaveState(state);
           showToast('Purana data IndexedDB mein shift ho gaya!');
         } else {
-          await saveState();
+          await idbSaveState(state);
         }
       }
     } catch (e) {
@@ -265,4 +274,49 @@
     renderAll();
     if (typeof checkOfflineDiagnostics === 'function') checkOfflineDiagnostics();
   })();
+
+  // 2) Firebase Auth Verification & Real-Time Firestore Sync
+  waitForFirebase().then((FB) => {
+    if (!FB) {
+      if (!localStorage.getItem(SESSION_KEY)) {
+        window.location.replace('login.html');
+      }
+      return;
+    }
+
+    let syncStartedForUid = null;
+    FB.onAuthStateChanged(FB.auth, async (user) => {
+      if (!user) {
+        syncStartedForUid = null;
+        if (typeof stopFirestoreSync === 'function') stopFirestoreSync();
+        localStorage.removeItem(SESSION_KEY);
+        window.location.replace('login.html');
+        return;
+      }
+
+      const fallbackName = (user.email || 'Admin').split('@')[0];
+      const sessionObj = {
+        id: user.uid,
+        name: user.displayName || fallbackName,
+        email: user.email || '',
+        role: 'Super Admin'
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+      applyUserToShell(sessionObj);
+
+      await localReadyPromise;
+      if (syncStartedForUid !== user.uid && typeof startFirestoreSync === 'function') {
+        syncStartedForUid = user.uid;
+        startFirestoreSync(() => {
+          renderAll();
+          if (!document.getElementById('viewReports').classList.contains('hidden')) {
+            renderChartsAndReports();
+          }
+          if (!document.getElementById('viewParentPortal').classList.contains('hidden')) {
+            renderStudentDateRangeReport();
+          }
+        });
+      }
+    });
+  });
 })();
