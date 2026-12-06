@@ -24,7 +24,7 @@ mountView(`
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600">Amount (PKR) *</label>
-          <input id="expAmountInput" type="number" min="0" placeholder="4500" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <input id="expAmountInput" type="number" min="1" placeholder="4500" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </div>
         <div class="flex items-end">
           <button id="btnAddExpense" type="button" class="w-full px-4 py-2 rounded-lg text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">
@@ -36,7 +36,7 @@ mountView(`
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-slate-200 flex justify-between items-center">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
           <h3 class="text-sm font-bold text-slate-800 uppercase">Expense Ledger</h3>
         </div>
         <div class="overflow-x-auto">
@@ -55,7 +55,7 @@ mountView(`
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-slate-200 flex justify-between items-center">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
           <h3 class="text-sm font-bold text-slate-800 uppercase">Saved Monthly Financial Snapshots</h3>
           <button id="btnTakeSnapshotNow" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
             + Save Current Month Snapshot
