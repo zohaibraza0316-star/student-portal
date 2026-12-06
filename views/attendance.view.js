@@ -22,7 +22,7 @@ mountView(`
           <label for="attSearchInput" class="block text-xs font-semibold text-slate-500 uppercase">Search Student</label>
           <input id="attSearchInput" type="text" placeholder="Name or Roll..." class="mt-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm" />
         </div>
-        <div class="pt-4">
+        <div class="pt-1 sm:pt-4">
           <div id="attendanceDailySummary" class="text-xs sm:text-sm text-slate-700 font-bold">Present: 0 | Absent: 0 | Leave: 0</div>
           <div id="attendanceTodayLabel" class="text-[11px] text-indigo-600 font-semibold"></div>
         </div>
