@@ -1,46 +1,7 @@
-const USERS_KEY = 'sms_portal_users_v1';
+// ==========================================
+// RAZA TUTORS — FIREBASE AUTHENTICATION CONTROLLER
+// ==========================================
 const SESSION_KEY = 'sms_portal_active_user';
-
-async function hashPassword(plain) {
-  const data = new TextEncoder().encode(plain);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashHex = Array.from(new Uint8Array(hashBuffer))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-  return 'sha256:' + hashHex;
-}
-
-function checkPasswordRules(pw) {
-  return {
-    len: pw.length >= 8,
-    upper: /[A-Z]/.test(pw),
-    num: /[0-9]/.test(pw),
-    sym: /[^A-Za-z0-9]/.test(pw)
-  };
-}
-
-function isStrongPassword(pw) {
-  const r = checkPasswordRules(pw);
-  return r.len && r.upper && r.num && r.sym;
-}
-
-function getUsers() {
-  try {
-    const list = JSON.parse(localStorage.getItem(USERS_KEY)) || [];
-    return list.map((u, index) => ({
-      ...u,
-      role: u.role || (index === 0 ? 'Super Admin' : 'Staff / Teacher'),
-      status: u.status || 'Active',
-      createdAt: u.createdAt || new Date().toISOString().slice(0, 10)
-    }));
-  } catch (e) {
-    return [];
-  }
-}
-
-function saveUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
 
 function showAlert(msg, isError = true) {
   const alertBox = document.getElementById('authAlert');
@@ -54,154 +15,151 @@ function showAlert(msg, isError = true) {
   alertBox.classList.remove('hidden');
 }
 
-if (document.getElementById('loginForm')) {
-  if (localStorage.getItem(SESSION_KEY)) {
-    window.location.replace('./');
-  }
+function waitForFirebase(timeoutMs = 8000) {
+  if (window.FB) return Promise.resolve(window.FB);
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (fb) => {
+      if (settled) return;
+      settled = true;
+      resolve(fb || null);
+    };
+    window.addEventListener('firebase-ready', () => done(window.FB), { once: true });
+    setTimeout(() => done(window.FB || null), timeoutMs);
+  });
+}
 
+function getFriendlyAuthError(code) {
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Email ya Password ghalat hai! Firebase Console wala Admin email/password check karein.';
+    case 'auth/invalid-email':
+      return 'Valid email address enter karein (e.g. contact.razatutors@gmail.com).';
+    case 'auth/too-many-requests':
+      return 'Bohat zyada ghalat koshishein! Kuch minute baad dobara try karein.';
+    case 'auth/network-request-failed':
+      return 'Internet connection nahi hai! Pehli baar login ke liye net on hona zaroori hai.';
+    case 'auth/unauthorized-domain':
+      return 'Yeh domain Firebase Authorized Domains mein add nahi hai!';
+    case 'auth/user-disabled':
+      return 'Yeh account Firebase Console se disable kiya gaya hai.';
+    default:
+      return `Login failed (${code || 'unknown-error'}). Dobara try karein.`;
+  }
+}
+
+function saveLocalSessionCache(user) {
+  const fallbackName = (user.email || 'Admin').split('@')[0];
+  localStorage.setItem(SESSION_KEY, JSON.stringify({
+    id: user.uid,
+    name: user.displayName || fallbackName,
+    email: user.email || '',
+    role: 'Super Admin'
+  }));
+}
+
+if (document.getElementById('loginForm')) {
+  const loginForm = document.getElementById('loginForm');
+  const submitBtn = loginForm.querySelector('button[type="submit"]');
+  const togglePassBtn = document.getElementById('toggleLoginPass');
   const tabLoginBtn = document.getElementById('tabLoginBtn');
   const tabSignupBtn = document.getElementById('tabSignupBtn');
-  const loginForm = document.getElementById('loginForm');
   const signupForm = document.getElementById('signupForm');
   const authAlert = document.getElementById('authAlert');
-  const signupPasswordInput = document.getElementById('signupPassword');
-  const btnSignupSubmit = document.getElementById('btnSignupSubmit');
 
-  tabLoginBtn.addEventListener('click', () => {
-    tabLoginBtn.className = 'py-2 rounded-lg text-sm font-semibold tab-btn-active transition';
-    tabSignupBtn.className = 'py-2 rounded-lg text-sm font-semibold tab-btn-inactive transition';
-    loginForm.classList.remove('hidden');
-    signupForm.classList.add('hidden');
-    authAlert.classList.add('hidden');
-  });
-
-  tabSignupBtn.addEventListener('click', () => {
-    tabSignupBtn.className = 'py-2 rounded-lg text-sm font-semibold tab-btn-active transition';
-    tabLoginBtn.className = 'py-2 rounded-lg text-sm font-semibold tab-btn-inactive transition';
-    signupForm.classList.remove('hidden');
-    loginForm.classList.add('hidden');
-    if (getUsers().length > 0) {
-      showAlert('Admin account pehle se mojood hai — security ke liye naye staff accounts sirf Admin panel ke andar se banenge.', true);
-    } else {
-      authAlert.classList.add('hidden');
-    }
-  });
-
-  document.getElementById('toggleLoginPass').addEventListener('click', function () {
-    const passInput = document.getElementById('loginPassword');
-    if (passInput.type === 'password') {
-      passInput.type = 'text';
-      this.textContent = 'Hide';
-    } else {
-      passInput.type = 'password';
-      this.textContent = 'Show';
-    }
-  });
-
-  function updateSignupChecklist() {
-    if (!signupPasswordInput) return;
-    const r = checkPasswordRules(signupPasswordInput.value);
-    const rulesMap = [
-      { id: 'ruleLen', ok: r.len, text: 'Minimum 8 characters' },
-      { id: 'ruleUpper', ok: r.upper, text: 'At least 1 Capital letter (A-Z)' },
-      { id: 'ruleNum', ok: r.num, text: 'At least 1 Number (0-9)' },
-      { id: 'ruleSym', ok: r.sym, text: 'At least 1 Symbol (@#$%!&*)' }
-    ];
-    rulesMap.forEach(item => {
-      const el = document.getElementById(item.id);
-      if (!el) return;
-      el.textContent = (item.ok ? '✓ ' : '✗ ') + item.text;
-      el.className = item.ok ? 'text-emerald-600 font-semibold' : 'text-slate-500';
-    });
-    if (btnSignupSubmit) {
-      const locked = getUsers().length > 0;
-      const allOk = !locked && r.len && r.upper && r.num && r.sym;
-      btnSignupSubmit.disabled = !allOk;
-      btnSignupSubmit.classList.toggle('opacity-50', !allOk);
-      btnSignupSubmit.classList.toggle('cursor-not-allowed', !allOk);
-    }
+  let redirecting = false;
+  function goToPortal() {
+    if (redirecting) return;
+    redirecting = true;
+    window.location.replace('./');
   }
 
-  if (signupPasswordInput) {
-    signupPasswordInput.addEventListener('input', updateSignupChecklist);
-    updateSignupChecklist();
+  // Show / Hide Password toggle
+  if (togglePassBtn) {
+    togglePassBtn.addEventListener('click', function () {
+      const passInput = document.getElementById('loginPassword');
+      if (!passInput) return;
+      if (passInput.type === 'password') {
+        passInput.type = 'text';
+        this.textContent = 'Hide';
+      } else {
+        passInput.type = 'password';
+        this.textContent = 'Show';
+      }
+    });
   }
 
-  signupForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const users = getUsers();
-    if (users.length > 0) {
-      showAlert('Public signup band hai! Naya account sirf Super Admin portal ke andar se bana sakta hai.', true);
-      return;
-    }
-
-    const name = document.getElementById('signupName').value.trim();
-    const email = document.getElementById('signupEmail').value.trim().toLowerCase();
-    const password = signupPasswordInput.value;
-    const confirm = document.getElementById('signupConfirm').value;
-
-    if (!isStrongPassword(password)) {
-      showAlert('Password weak hai! Neeche diye gaye saare 4 rules poore karein.', true);
-      return;
-    }
-
-    if (password !== confirm) {
-      showAlert('Passwords match nahi kar rahe! Dobara check karein.', true);
-      return;
-    }
-
-    const today = new Date().toISOString().slice(0, 10);
-    const hashedPassword = await hashPassword(password);
-
-    users.push({
-      id: 'usr_' + Date.now(),
-      name,
-      email,
-      password: hashedPassword,
-      role: 'Super Admin',
-      status: 'Active',
-      createdAt: today
+  // Lock public signup cleanly if tabs are still present
+  if (tabLoginBtn && tabSignupBtn && signupForm) {
+    tabLoginBtn.addEventListener('click', () => {
+      tabLoginBtn.className = 'py-2 rounded-lg text-sm font-semibold tab-btn-active transition';
+      tabSignupBtn.className = 'py-2 rounded-lg text-sm font-semibold tab-btn-inactive transition';
+      loginForm.classList.remove('hidden');
+      signupForm.classList.add('hidden');
+      if (authAlert) authAlert.classList.add('hidden');
     });
 
-    saveUsers(users);
-    showAlert('Super Admin account securely ban gaya hai! Ab aap Login kar sakte hain.', false);
-    signupForm.reset();
-    updateSignupChecklist();
-    setTimeout(() => tabLoginBtn.click(), 1000);
+    tabSignupBtn.addEventListener('click', () => {
+      showAlert('Security ke liye public signup band hai. Naye accounts sirf Firebase Console se banenge.', true);
+    });
+
+    signupForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      showAlert('Public signup disabled hai.', true);
+    });
+  }
+
+  // Auto-redirect if Firebase already has an active session (works offline too)
+  waitForFirebase().then((FB) => {
+    if (!FB) return;
+    FB.onAuthStateChanged(FB.auth, (user) => {
+      if (user) {
+        saveLocalSessionCache(user);
+        goToPortal();
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
+    });
   });
 
+  // Firebase Email/Password Login
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-    const password = document.getElementById('loginPassword').value;
+    const email = (document.getElementById('loginEmail').value || '').trim().toLowerCase();
+    const password = document.getElementById('loginPassword').value || '';
 
-    const users = getUsers();
-    const hashedInput = await hashPassword(password);
-    const matched = users.find(
-      u => u.email === email && (u.password === hashedInput || u.password === password)
-    );
-
-    if (!matched) {
-      showAlert('Email/Username ya Password ghalat hai!', true);
+    if (!email || !password) {
+      showAlert('Email aur Password dono enter karein.', true);
       return;
     }
 
-    if (matched.status === 'Blocked') {
-      showAlert('Aapka account Admin ne Block kar diya hai!', true);
-      return;
+    const defaultBtnText = submitBtn ? submitBtn.textContent : 'Login to Portal';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Logging in...';
     }
 
-    if (!String(matched.password).startsWith('sha256:')) {
-      matched.password = hashedInput;
-      saveUsers(users);
-    }
+    try {
+      const FB = await waitForFirebase();
+      if (!FB) {
+        showAlert('Firebase load nahi hua — internet check kar ke page reload karein.', true);
+        return;
+      }
 
-    localStorage.setItem(SESSION_KEY, JSON.stringify({
-      id: matched.id,
-      name: matched.name,
-      email: matched.email,
-      role: matched.role
-    }));
-    window.location.replace('./');
+      const cred = await FB.signInWithEmailAndPassword(FB.auth, email, password);
+      saveLocalSessionCache(cred.user);
+      showAlert('Login successful! Portal khul raha hai...', false);
+      goToPortal();
+    } catch (err) {
+      console.error('Firebase Login Error:', err);
+      showAlert(getFriendlyAuthError(err && err.code), true);
+    } finally {
+      if (submitBtn && !redirecting) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = defaultBtnText;
+      }
+    }
   });
 }
