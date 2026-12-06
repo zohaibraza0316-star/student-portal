@@ -49,7 +49,7 @@ mountView(`
             <option value="Needs Practice">Needs Practice</option>
           </select>
         </div>
-        <div class="sm:col-span-2 flex items-end gap-2">
+        <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-end gap-2">
           <div id="sabaqDropzone" class="flex-1 p-2 rounded-xl border-2 border-slate-300 bg-slate-50 flex flex-wrap items-center justify-between gap-2 transition">
             <div class="text-xs text-slate-600 pl-1">
               <strong class="text-indigo-700">📷 Multiple Screenshots:</strong> Ek saath ya baari-baari photos add karein
@@ -59,7 +59,7 @@ mountView(`
               <input id="sabaqProofFile" type="file" accept="image/*" multiple class="hidden" />
             </label>
           </div>
-          <button id="btnAddSabaqRecord" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm whitespace-nowrap">
+          <button id="btnAddSabaqRecord" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm whitespace-nowrap">
             + Save Sabaq
           </button>
         </div>
