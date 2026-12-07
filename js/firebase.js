@@ -5,6 +5,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   updatePassword,
+  sendPasswordResetEmail,
   EmailAuthProvider,
   reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
@@ -56,6 +57,7 @@ window.FB = {
   signInWithEmailAndPassword,
   signOut,
   updatePassword,
+  sendPasswordResetEmail,
   EmailAuthProvider,
   reauthenticateWithCredential,
   collection,
