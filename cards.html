@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raza Quran Academy — Official Study Card Generator</title>
+
+  <!-- Google Fonts with crossorigin for crisp HD PNG export -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
+
+  <!-- html-to-image preserves Arabic & Urdu Nastaliq ligatures -->
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+
+  <style>
+    :root {
+      --green-dark: #0A4D33;
+      --green-deep: #063322;
+      --green-accent: #0E8A55;
+      --cream-bg: #FAF7F0;
+      --cream-card: #FFFDF8;
+      --gold: #C59638;
+      --gold-soft: rgba(197, 150, 56, 0.42);
+      --ink: #2D3748;
+      --muted: #64748B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: #0F172A;
+      color: #E2E8F0;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 980px) {
+      .app-shell { grid-template-columns: 1fr; }
+    }
+
+    /* LEFT EDITOR PANEL */
+    .editor-panel {
+      background: #1E293B;
+      border-right: 1px solid #334155;
+      padding: 20px;
+      overflow-y: auto;
+      max-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (max-width: 980px) {
+      .editor-panel { max-height: none; border-right: none; border-bottom: 1px solid #334155; }
+    }
+
+    .panel-header h1 {
+      font-size: 16px;
+      font-weight: 800;
+      color: #F8FAFC;
+      letter-spacing: -0.2px;
+    }
+
+    .panel-header p {
+      font-size: 11px;
+      color: #94A3B8;
+      margin-top: 3px;
+    }
+
+    .section-box {
+      background: #0F172A;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #E6CFA0;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #CBD5E1;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: #1E293B;
+      border: 1px solid #475569;
+      color: #F8FAFC;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      border-color: var(--gold);
+    }
+
+    textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+    textarea.rtl-input { direction: rtl; font-family: 'Amiri', serif; font-size: 18px; }
+    textarea.urdu-input { direction: rtl; font-family: 'Noto Nastaliq Urdu', serif; font-size: 14px; line-height: 2; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: #CBD5E1;
+    }
+
+    .toggle-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: #CBD5E1;
+    }
+
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--gold); }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button.btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button.btn:active { transform: scale(0.98); }
+    button.btn-primary { background: linear-gradient(135deg, #0E8A55, #0A4D33); color: #fff; }
+    button.btn-gold { background: linear-gradient(135deg, #D4A74A, #B38328); color: #0F172A; }
+    button.btn-ghost { background: #334155; color: #E2E8F0; padding: 7px 10px; font-size: 11px; }
+
+    .status-msg {
+      font-size: 11px;
+      color: #86EFAC;
+      min-height: 16px;
+    }
+
+    /* RIGHT LIVE PREVIEW STAGE */
+    .preview-stage {
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      overflow: auto;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(14, 138, 85, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(197, 150, 56, 0.12), transparent 45%),
+        #0B1120;
+    }
+
+    .preview-hint {
+      font-size: 12px;
+      color: #94A3B8;
+      text-align: center;
+    }
+
+    /* ==========================================
+       THE OFFICIAL HYBRID STUDY CARD
+       Exact export target (pixelRatio: 2 => HD)
+       ========================================== */
+    .study-card {
+      position: relative;
+      background: var(--cream-bg);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+    }
+
+    /* Exact Sizes (x2 export = 1080x1080, 1080x1350, 1280x720) */
+    .study-card.size-square { width: 540px; height: 540px; }
+    .study-card.size-portrait { width: 540px; height: 675px; }
+    .study-card.size-slide { width: 640px; height: 360px; }
+
+    /* Subtle Geometric Background Pattern */
+    .card-bg-pattern {
+      position: absolute;
+      inset: 0;
+      opacity: 0.055;
+      pointer-events: none;
+      background-image:
+        radial-gradient(var(--green-dark) 1px, transparent 1px),
+        radial-gradient(var(--gold) 1px, transparent 1px);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+    }
+
+    /* Double Royal Gold Inner Frame */
+    .card-frame-outer {
+      position: absolute;
+      inset: 12px 12px 54px 12px;
+      border: 1.5px solid var(--gold-soft);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    .card-frame-inner {
+      position: absolute;
+      inset: 17px 17px 59px 17px;
+      border: 1px solid rgba(10, 77, 51, 0.14);
+      border-radius: 10px;
+      pointer-events: none;
+    }
+
+    /* Hanging Gold Lanterns */
+    .lantern-left, .lantern-right {
+      position: absolute;
+      top: 0;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    .lantern-left { left: 26px; width: 46px; }
+    .lantern-right { right: 26px; width: 46px; }
+    .size-slide .lantern-left, .size-slide .lantern-right { width: 34px; opacity: 0.7; }
+
+    /* Card Top Brand Header */
+    .card-top {
+      position: relative;
+      z-index: 2;
+      padding: 24px 30px 8px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .size-slide .card-top { padding: 18px 28px 4px 28px; }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(250, 247, 240, 0.92);
+      padding-right: 8px;
+      border-radius: 10px;
+    }
+
+    .brand-logo-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #fff;
+      border: 1px solid rgba(10, 77, 51, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .brand-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .brand-name-text {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--green-dark);
+      line-height: 1.1;
+    }
+
+    .brand-sub-text {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--green-accent);
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .category-pill {
+      background: linear-gradient(135deg, rgba(197, 150, 56, 0.16), rgba(197, 150, 56, 0.08));
+      border: 1px solid var(--gold);
+      color: var(--green-dark);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Card Center Content */
+    .card-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      padding: 8px 36px 14px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .size-slide .card-body { padding: 4px 40px 8px 40px; gap: 6px; }
+
+    .title-block { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+    .card-title-en {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--green-dark);
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+    }
+
+    .size-slide .card-title-en { font-size: 18px; }
+
+    .card-title-ur {
+      font-family: 'Noto Nastaliq Urdu', serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--green-accent);
+      direction: rtl;
+      line-height: 2;
+    }
+
+    /* Gold Ornamental Divider */
+    .gold-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 58%;
+      margin: 2px 0;
+    }
+
+    .gold-divider span.line {
+      flex: 1;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    .gold-divider span.diamond {
+      width: 7px;
+      height: 7px;
+      background: var(--gold);
+      transform: rotate(45deg);
+      border-radius: 1px;
+    }
+
+    /* Main Arabic Box */
+    .arabic-box {
+      width: 100%;
+      background: rgba(255, 253, 248, 0.85);
+      border: 1px solid rgba(197, 150, 56, 0.28);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: inset 0 0 18px rgba(197, 150, 56, 0.06);
+    }
+
+    .size-slide .arabic-box { padding: 8px 16px; }
+
+    .arabic-text {
+      font-family: 'Amiri', serif;
+      font-weight: 700;
+      color: var(--green-dark);
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 2.05;
+      letter-spacing: 0 !important;
+      word-spacing: 2px;
+    }
+
+    .translit-text {
+      font-size: 12.5px;
+      font-style: italic;
+      font-weight: 600;
+      color: var(--green-accent);
+      line-height: 1.45;
+      max-width: 94%;
+    }
+
+    .trans-en-text {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.5;
+      max-width: 94%;
+    }
+
+    .trans-ur-text {
+      font-family: 'Noto Nastaliq Urdu', serif;
+      font-size: 13px;
+      color: #334155;
+      direction: rtl;
+      line-height: 2.05;
+      max-width: 94%;
+    }
+
+    .hidden-block { display: none !important; }
+
+    /* Bottom Royal Green Footer Strip */
+    .card-footer {
+      position: relative;
+      z-index: 2;
+      height: 44px;
+      background: linear-gradient(90deg, var(--green-deep) 0%, var(--green-dark) 50%, var(--green-deep) 100%);
+      border-top: 2px solid var(--gold);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .footer-contact {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-tag {
+      color: #F3DFB4;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+    }
+
+    /* PRINT / SAVE AS PDF MODE */
+    @media print {
+      body { background: #fff !important; }
+      .editor-panel, .preview-hint { display: none !important; }
+      .app-shell { display: block !important; }
+      .preview-stage { padding: 0 !important; background: #fff !important; }
+      .study-card {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- LEFT CONTROLS -->
+  <aside class="editor-panel">
+    <div class="panel-header">
+      <h1>Raza Academy Card Generator</h1>
+      <p>Royal Green + Cream + Gold • 100% Crisp Arabic Harakaat</p>
+    </div>
+
+    <!-- Presets & Size -->
+    <div class="section-box">
+      <div class="section-title">1. Size &amp; Starter Preset</div>
+      <div class="row-2">
+        <div>
+          <label class="field-label" for="cardSizeSelect">Card Format</label>
+          <select id="cardSizeSelect">
+            <option value="size-square">Square (1080×1080)</option>
+            <option value="size-portrait">Portrait (1080×1350)</option>
+            <option value="size-slide">Class Slide (1280×720)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="presetSelect">Load Sample</label>
+          <select id="presetSelect">
+            <option value="eating">Dua After Eating</option>
+            <option value="kalma1">1st Kalma (Tayyibah)</option>
+            <option value="knowledge">Dua for Knowledge</option>
+            <option value="sleeping">Dua Before Sleeping</option>
+            <option value="blank">Blank Card</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <span>Arabic Size: <strong id="arabicSizeVal">30px</strong></span>
+        <input id="arabicSizeSlider" type="range" min="18" max="46" value="30" />
+      </div>
+
+      <div class="toggle-row">
+        <label><input id="chkUrduTitle" type="checkbox" checked /> Urdu Title</label>
+        <label><input id="chkTranslit" type="checkbox" checked /> Transliteration</label>
+        <label><input id="chkEnTrans" type="checkbox" checked /> English</label>
+        <label><input id="chkUrTrans" type="checkbox" /> Urdu Trans.</label>
+      </div>
+    </div>
+
+    <!-- Card Content -->
+    <div class="section-box">
+      <div class="section-title">2. Dua / Kalma / Namaz Content</div>
+      <div class="row-2">
+        <div>
+          <label class="field-label" for="inputBadge">Top Badge</label>
+          <input id="inputBadge" type="text" value="DAILY DUA • #01" />
+        </div>
+        <div>
+          <label class="field-label" for="inputTitleEn">English Title</label>
+          <input id="inputTitleEn" type="text" value="Prayer After Eating" />
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="inputTitleUr">Urdu Title (Optional)</label>
+        <input id="inputTitleUr" type="text" dir="rtl" value="کھانے کے بعد کی دعا" />
+      </div>
+
+      <div>
+        <label class="field-label" for="inputArabic">Arabic Text (Verified Harakaat)</label>
+        <textarea id="inputArabic" class="rtl-input" rows="3"></textarea>
+      </div>
+
+      <div>
+        <label class="field-label" for="inputTranslit">Transliteration (Pronunciation)</label>
+        <textarea id="inputTranslit" rows="2"></textarea>
+      </div>
+
+      <div>
+        <label class="field-label" for="inputEnTrans">English Translation</label>
+        <textarea id="inputEnTrans" rows="2"></textarea>
+      </div>
+
+      <div>
+        <label class="field-label" for="inputUrTrans">Urdu Translation</label>
+        <textarea id="inputUrTrans" class="urdu-input" rows="2"></textarea>
+      </div>
+    </div>
+
+    <!-- Branding -->
+    <div class="section-box">
+      <div class="section-title">3. Academy Branding (Auto-Saved)</div>
+      <div class="row-2">
+        <div>
+          <label class="field-label" for="inputAcademyName">Academy Name</label>
+          <input id="inputAcademyName" type="text" value="Raza Quran Academy" />
+        </div>
+        <div>
+          <label class="field-label" for="inputTagline">Tagline</label>
+          <input id="inputTagline" type="text" value="Learn • Recite • Grow" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <label class="field-label" for="inputPhone">WhatsApp Number</label>
+          <input id="inputPhone" type="text" value="+92 334 7733821" />
+        </div>
+        <div>
+          <label class="field-label" for="inputFooterRight">Footer Right Text</label>
+          <input id="inputFooterRight" type="text" value="ONLINE QURAN CLASSES" />
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div style="flex:1;">
+          <label class="field-label" for="inputLogoFile">Upload Official Logo (Saved Locally)</label>
+          <input id="inputLogoFile" type="file" accept="image/*" style="font-size:11px; color:#CBD5E1;" />
+        </div>
+        <button id="btnResetLogo" type="button" class="btn btn-ghost">Reset Logo</button>
+      </div>
+    </div>
+
+    <!-- Export Actions -->
+    <div class="btn-group">
+      <button id="btnDownloadPng" type="button" class="btn btn-primary">Download HD PNG</button>
+      <button id="btnPrintPdf" type="button" class="btn btn-gold">Save PDF / Print</button>
+    </div>
+    <div id="statusMsg" class="status-msg"></div>
+  </aside>
+
+  <!-- RIGHT LIVE PREVIEW -->
+  <main class="preview-stage">
+    <div id="studyCard" class="study-card size-square">
+      <div class="card-bg-pattern"></div>
+      <div class="card-frame-outer"></div>
+      <div class="card-frame-inner"></div>
+
+      <!-- Subtle Gold Hanging Lanterns (Left & Right) -->
+      <svg class="lantern-left" viewBox="0 0 60 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="30" y1="0" x2="30" y2="28" stroke="#C59638" stroke-width="1.8"/>
+        <circle cx="30" cy="31" r="3.5" stroke="#C59638" stroke-width="1.6"/>
+        <path d="M18 44C18 37 23 34 30 34C37 34 42 37 42 44H18Z" fill="#C59638" fill-opacity="0.2" stroke="#C59638" stroke-width="1.6"/>
+        <rect x="17" y="44" width="26" height="36" rx="4" fill="#FFFDF8" stroke="#C59638" stroke-width="1.6"/>
+        <path d="M24 44V80M36 44V80" stroke="#C59638" stroke-width="1.2" stroke-opacity="0.7"/>
+        <path d="M26 67C26 61 30 56 30 56C30 56 34 61 34 67C34 70 32.2 72 30 72C27.8 72 26 70 26 67Z" fill="#C59638" fill-opacity="0.55"/>
+        <path d="M20 80H40L35 90H25L20 80Z" fill="#C59638" fill-opacity="0.22" stroke="#C59638" stroke-width="1.6"/>
+        <circle cx="30" cy="95" r="2.5" fill="#C59638"/>
+      </svg>
+
+      <svg class="lantern-right" viewBox="0 0 60 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="30" y1="0" x2="30" y2="22" stroke="#C59638" stroke-width="1.8"/>
+        <circle cx="30" cy="25" r="3.5" stroke="#C59638" stroke-width="1.6"/>
+        <path d="M18 38C18 31 23 28 30 28C37 28 42 31 42 38H18Z" fill="#C59638" fill-opacity="0.2" stroke="#C59638" stroke-width="1.6"/>
+        <rect x="17" y="38" width="26" height="36" rx="4" fill="#FFFDF8" stroke="#C59638" stroke-width="1.6"/>
+        <path d="M24 38V74M36 38V74" stroke="#C59638" stroke-width="1.2" stroke-opacity="0.7"/>
+        <path d="M26 61C26 55 30 50 30 50C30 50 34 55 34 61C34 64 32.2 66 30 66C27.8 66 26 64 26 61Z" fill="#C59638" fill-opacity="0.55"/>
+        <path d="M20 74H40L35 84H25L20 74Z" fill="#C59638" fill-opacity="0.22" stroke="#C59638" stroke-width="1.6"/>
+        <circle cx="30" cy="89" r="2.5" fill="#C59638"/>
+      </svg>
+
+      <!-- TOP BAR -->
+      <div class="card-top">
+        <div class="brand-lockup">
+          <div class="brand-logo-box" id="cardLogoBox">
+            <!-- Default Mosque + Open Book SVG Logo -->
+            <svg id="defaultSvgLogo" viewBox="0 0 64 64" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 10C24 18 18 24 18 33C18 38 20 42 24 44H40C44 42 46 38 46 33C46 24 40 18 32 10Z" fill="#0A4D33"/>
+              <circle cx="32" cy="24" r="3" fill="#C59638"/>
+              <path d="M12 46C18 44 26 45 32 50C38 45 46 44 52 46V53C46 51 38 52 32 56C26 52 18 51 12 53V46Z" fill="#0E8A55"/>
+            </svg>
+            <img id="uploadedLogoImg" src="" alt="Logo" style="display:none;" />
+          </div>
+          <div>
+            <div id="cardAcademyName" class="brand-name-text">Raza Quran Academy</div>
+            <div id="cardTagline" class="brand-sub-text">Learn • Recite • Grow</div>
+          </div>
+        </div>
+        <div id="cardBadge" class="category-pill">DAILY DUA • #01</div>
+      </div>
+
+      <!-- CENTER CONTENT -->
+      <div class="card-body">
+        <div class="title-block">
+          <h2 id="cardTitleEn" class="card-title-en">Prayer After Eating</h2>
+          <div id="cardTitleUr" class="card-title-ur">کھانے کے بعد کی دعا</div>
+        </div>
+
+        <div class="gold-divider">
+          <span class="line"></span>
+          <span class="diamond"></span>
+          <span class="line"></span>
+        </div>
+
+        <div class="arabic-box">
+          <div id="cardArabic" class="arabic-text" lang="ar" dir="rtl" style="font-size: 30px;"></div>
+        </div>
+
+        <div id="cardTranslit" class="translit-text"></div>
+        <div id="cardEnTrans" class="trans-en-text"></div>
+        <div id="cardUrTrans" class="trans-ur-text hidden-block" lang="ur" dir="rtl"></div>
+      </div>
+
+      <!-- BOTTOM FOOTER -->
+      <div class="card-footer">
+        <div class="footer-contact">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#86EFAC" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 6.46 17.5 2 12.04 2ZM17.85 16.06C17.61 16.74 16.43 17.37 15.86 17.46C15.35 17.54 14.69 17.57 13.97 17.34C13.53 17.2 12.97 17.01 12.25 16.7C9.22 15.39 7.25 12.32 7.1 12.12C6.95 11.92 5.87 10.48 5.87 9C5.87 7.52 6.65 6.79 6.93 6.49C7.21 6.19 7.54 6.11 7.75 6.11H8.34C8.53 6.11 8.79 6.04 9.04 6.64C9.3 7.26 9.91 8.76 9.99 8.92C10.07 9.08 10.12 9.27 10.02 9.47C9.92 9.67 9.87 9.8 9.72 9.98C9.57 10.16 9.4 10.38 9.27 10.51C9.12 10.66 8.96 10.82 9.14 11.13C9.32 11.44 9.94 12.45 10.86 13.27C12.05 14.33 13.05 14.66 13.36 14.81C13.67 14.96 13.85 14.94 14.03 14.73C14.21 14.52 14.81 13.82 15.02 13.51C15.23 13.2 15.44 13.25 15.72 13.35C16 13.45 17.5 14.19 17.81 14.34C18.12 14.5 18.32 14.57 18.4 14.7C18.48 14.83 18.48 15.46 17.85 16.06Z"/>
+          </svg>
+          <span id="cardPhone">+92 334 7733821</span>
+        </div>
+        <div id="cardFooterRight" class="footer-tag">ONLINE QURAN CLASSES</div>
+      </div>
+    </div>
+
+    <p class="preview-hint">
+      Tip: Lambi duas (Tashahhud, Durood, Qunoot) ke liye <strong>Portrait (1080×1350)</strong> select karo aur Arabic Size slider adjust karo.
+    </p>
+  </main>
+</div>
+
+<script>
+  const PRESETS = {
+    eating: {
+      badge: 'DAILY DUA • #01',
+      titleEn: 'Prayer After Eating',
+      titleUr: 'کھانے کے بعد کی دعا',
+      arabic: 'اَلْحَمْدُ لِلّٰهِ الَّذِيْ أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مِنَ الْمُسْلِمِيْنَ',
+      translit: "Alhamdu lillaahil-ladhee at'amanaa wa saqaanaa wa ja'alanaa minal-muslimeen.",
+      enTrans: 'All praise is due to Allah who has given us food and drink, and made us Muslims.',
+      urTrans: 'تمام تعریفیں اللہ کے لیے ہیں جس نے ہمیں کھلایا اور پلایا اور ہمیں مسلمانوں میں سے بنایا۔',
+      size: 29
+    },
+    kalma1: {
+      badge: 'SIX KALMAS • #01',
+      titleEn: '1st Kalma — Tayyibah',
+      titleUr: 'پہلا کلمہ طیب',
+      arabic: 'لَا إِلٰهَ إِلَّا اللّٰهُ مُحَمَّدٌ رَّسُوْلُ اللّٰهِ',
+      translit: 'Laa ilaaha illallaahu Muhammadur Rasoolullaah.',
+      enTrans: 'There is none worthy of worship except Allah, and Muhammad (ﷺ) is the Messenger of Allah.',
+      urTrans: 'اللہ کے سوا کوئی عبادت کے لائق نہیں، محمد ﷺ اللہ کے رسول ہیں۔',
+      size: 32
+    },
+    knowledge: {
+      badge: 'DAILY DUA • #02',
+      titleEn: 'Dua for Increase in Knowledge',
+      titleUr: 'علم میں اضافے کی دعا',
+      arabic: 'رَبِّ زِدْنِيْ عِلْمًا',
+      translit: "Rabbi zidnee 'ilmaa.",
+      enTrans: 'My Lord, increase me in knowledge.',
+      urTrans: 'اے میرے رب! میرے علم میں اضافہ فرما۔',
+      size: 40
+    },
+    sleeping: {
+      badge: 'DAILY DUA • #03',
+      titleEn: 'Dua Before Sleeping',
+      titleUr: 'سونے سے پہلے کی دعا',
+      arabic: 'اَللّٰهُمَّ بِاسْمِكَ أَمُوْتُ وَأَحْيَا',
+      translit: 'Allaahumma bismika amootu wa ahyaa.',
+      enTrans: 'O Allah, in Your name I die and I live.',
+      urTrans: 'اے اللہ! تیرے ہی نام کے ساتھ میں مرتا ہوں اور جیتا ہوں۔',
+      size: 34
+    },
+    blank: {
+      badge: 'SYLLABUS CARD',
+      titleEn: 'Enter Topic Title',
+      titleUr: 'اردو عنوان',
+      arabic: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
+      translit: 'Bismillaahir-Rahmaanir-Raheem.',
+      enTrans: 'In the name of Allah, the Most Gracious, the Most Merciful.',
+      urTrans: 'شروع اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے۔',
+      size: 32
+    }
+  };
+
+  const BRAND_KEY = 'rqa_card_gen_brand_v1';
+
+  const els = {
+    card: document.getElementById('studyCard'),
+    sizeSelect: document.getElementById('cardSizeSelect'),
+    presetSelect: document.getElementById('presetSelect'),
+    arabicSlider: document.getElementById('arabicSizeSlider'),
+    arabicSizeVal: document.getElementById('arabicSizeVal'),
+    chkUrduTitle: document.getElementById('chkUrduTitle'),
+    chkTranslit: document.getElementById('chkTranslit'),
+    chkEnTrans: document.getElementById('chkEnTrans'),
+    chkUrTrans: document.getElementById('chkUrTrans'),
+    inputBadge: document.getElementById('inputBadge'),
+    inputTitleEn: document.getElementById('inputTitleEn'),
+    inputTitleUr: document.getElementById('inputTitleUr'),
+    inputArabic: document.getElementById('inputArabic'),
+    inputTranslit: document.getElementById('inputTranslit'),
+    inputEnTrans: document.getElementById('inputEnTrans'),
+    inputUrTrans: document.getElementById('inputUrTrans'),
+    inputAcademyName: document.getElementById('inputAcademyName'),
+    inputTagline: document.getElementById('inputTagline'),
+    inputPhone: document.getElementById('inputPhone'),
+    inputFooterRight: document.getElementById('inputFooterRight'),
+    inputLogoFile: document.getElementById('inputLogoFile'),
+    btnResetLogo: document.getElementById('btnResetLogo'),
+    btnDownloadPng: document.getElementById('btnDownloadPng'),
+    btnPrintPdf: document.getElementById('btnPrintPdf'),
+    statusMsg: document.getElementById('statusMsg'),
+    // Preview outputs
+    cardBadge: document.getElementById('cardBadge'),
+    cardTitleEn: document.getElementById('cardTitleEn'),
+    cardTitleUr: document.getElementById('cardTitleUr'),
+    cardArabic: document.getElementById('cardArabic'),
+    cardTranslit: document.getElementById('cardTranslit'),
+    cardEnTrans: document.getElementById('cardEnTrans'),
+    cardUrTrans: document.getElementById('cardUrTrans'),
+    cardAcademyName: document.getElementById('cardAcademyName'),
+    cardTagline: document.getElementById('cardTagline'),
+    cardPhone: document.getElementById('cardPhone'),
+    cardFooterRight: document.getElementById('cardFooterRight'),
+    defaultSvgLogo: document.getElementById('defaultSvgLogo'),
+    uploadedLogoImg: document.getElementById('uploadedLogoImg')
+  };
+
+  function setStatus(msg, isError = false) {
+    els.statusMsg.textContent = msg;
+    els.statusMsg.style.color = isError ? '#FCA5A5' : '#86EFAC';
+  }
+
+  function saveBrandSettings(extra = {}) {
+    try {
+      const current = JSON.parse(localStorage.getItem(BRAND_KEY) || '{}');
+      const updated = {
+        ...current,
+        academyName: els.inputAcademyName.value,
+        tagline: els.inputTagline.value,
+        phone: els.inputPhone.value,
+        footerRight: els.inputFooterRight.value,
+        ...extra
+      };
+      localStorage.setItem(BRAND_KEY, JSON.stringify(updated));
+    } catch {}
+  }
+
+  function loadBrandSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(BRAND_KEY) || '{}');
+      if (saved.academyName) els.inputAcademyName.value = saved.academyName;
+      if (saved.tagline) els.inputTagline.value = saved.tagline;
+      if (saved.phone) els.inputPhone.value = saved.phone;
+      if (saved.footerRight) els.inputFooterRight.value = saved.footerRight;
+      if (saved.logoDataUrl) {
+        els.uploadedLogoImg.src = saved.logoDataUrl;
+        els.uploadedLogoImg.style.display = 'block';
+        els.defaultSvgLogo.style.display = 'none';
+      }
+    } catch {}
+  }
+
+  function syncPreview() {
+    els.card.className = 'study-card ' + els.sizeSelect.value;
+
+    els.cardBadge.textContent = els.inputBadge.value.trim() || 'SYLLABUS';
+    els.cardTitleEn.textContent = els.inputTitleEn.value.trim();
+    els.cardTitleUr.textContent = els.inputTitleUr.value.trim();
+    els.cardArabic.textContent = els.inputArabic.value.trim();
+    els.cardTranslit.textContent = els.inputTranslit.value.trim();
+    els.cardEnTrans.textContent = els.inputEnTrans.value.trim();
+    els.cardUrTrans.textContent = els.inputUrTrans.value.trim();
+
+    els.cardAcademyName.textContent = els.inputAcademyName.value.trim() || 'Raza Quran Academy';
+    els.cardTagline.textContent = els.inputTagline.value.trim();
+    els.cardPhone.textContent = els.inputPhone.value.trim();
+    els.cardFooterRight.textContent = els.inputFooterRight.value.trim();
+
+    els.cardArabic.style.fontSize = els.arabicSlider.value + 'px';
+    els.arabicSizeVal.textContent = els.arabicSlider.value + 'px';
+
+    els.cardTitleUr.classList.toggle('hidden-block', !els.chkUrduTitle.checked || !els.inputTitleUr.value.trim());
+    els.cardTranslit.classList.toggle('hidden-block', !els.chkTranslit.checked || !els.inputTranslit.value.trim());
+    els.cardEnTrans.classList.toggle('hidden-block', !els.chkEnTrans.checked || !els.inputEnTrans.value.trim());
+    els.cardUrTrans.classList.toggle('hidden-block', !els.chkUrTrans.checked || !els.inputUrTrans.value.trim());
+  }
+
+  function applyPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    els.inputBadge.value = p.badge;
+    els.inputTitleEn.value = p.titleEn;
+    els.inputTitleUr.value = p.titleUr;
+    els.inputArabic.value = p.arabic;
+    els.inputTranslit.value = p.translit;
+    els.inputEnTrans.value = p.enTrans;
+    els.inputUrTrans.value = p.urTrans;
+    els.arabicSlider.value = p.size;
+    syncPreview();
+  }
+
+  // Event listeners
+  [
+    els.sizeSelect, els.arabicSlider,
+    els.chkUrduTitle, els.chkTranslit, els.chkEnTrans, els.chkUrTrans,
+    els.inputBadge, els.inputTitleEn, els.inputTitleUr,
+    els.inputArabic, els.inputTranslit, els.inputEnTrans, els.inputUrTrans
+  ].forEach(el => el.addEventListener('input', syncPreview));
+
+  [els.inputAcademyName, els.inputTagline, els.inputPhone, els.inputFooterRight].forEach(el => {
+    el.addEventListener('input', () => {
+      syncPreview();
+      saveBrandSettings();
+    });
+  });
+
+  els.presetSelect.addEventListener('change', (e) => applyPreset(e.target.value));
+
+  els.inputLogoFile.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = String(ev.target.result);
+      els.uploadedLogoImg.src = dataUrl;
+      els.uploadedLogoImg.style.display = 'block';
+      els.defaultSvgLogo.style.display = 'none';
+      saveBrandSettings({ logoDataUrl: dataUrl });
+      setStatus('Official logo saved!');
+    };
+    reader.readAsDataURL(file);
+  });
+
+  els.btnResetLogo.addEventListener('click', () => {
+    els.uploadedLogoImg.style.display = 'none';
+    els.uploadedLogoImg.src = '';
+    els.defaultSvgLogo.style.display = 'block';
+    els.inputLogoFile.value = '';
+    saveBrandSettings({ logoDataUrl: '' });
+    setStatus('Default SVG logo restored.');
+  });
+
+  els.btnDownloadPng.addEventListener('click', async () => {
+    if (typeof htmlToImage === 'undefined') {
+      return setStatus('Internet connect karein PNG export library load karne ke liye, ya Save PDF use karein.', true);
+    }
+    els.btnDownloadPng.disabled = true;
+    setStatus('Rendering HD PNG...');
+    try {
+      await document.fonts.ready;
+      const dataUrl = await htmlToImage.toPng(els.card, {
+        pixelRatio: 2,
+        cacheBust: true,
+        backgroundColor: '#FAF7F0'
+      });
+      const slug = (els.inputTitleEn.value || 'study-card')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      const a = document.createElement('a');
+      a.download = `rqa-${slug || 'card'}.png`;
+      a.href = dataUrl;
+      a.click();
+      setStatus('HD PNG downloaded successfully!');
+    } catch (err) {
+      console.error(err);
+      setStatus('PNG export blocked (agar file:// par khola hai to GitHub Pages par upload kar ke chalao, ya Save PDF use karo).', true);
+    } finally {
+      els.btnDownloadPng.disabled = false;
+    }
+  });
+
+  els.btnPrintPdf.addEventListener('click', () => {
+    window.print();
+  });
+
+  // Init
+  loadBrandSettings();
+  applyPreset('eating');
+</script>
+</body>
+</html>
