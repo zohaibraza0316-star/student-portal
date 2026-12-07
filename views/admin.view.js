@@ -1,5 +1,5 @@
 mountView(`
-  <!-- TAB 11: ADMIN PANEL (OFFLINE PWA HEALTH, BRANDING LOGO, PIN, STAFF ACCOUNTS) -->
+  <!-- TAB 11: ADMIN PANEL (OFFLINE PWA HEALTH, BRANDING LOGO, PIN, FIREBASE AUTH) -->
   <section id="viewAdmin" class="hidden space-y-5">
 
     <!-- Offline PWA & IndexedDB Health Box -->
@@ -40,7 +40,7 @@ mountView(`
 
     <!-- Branding & Financial PIN Setup -->
     <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-      <h2 class="text-sm font-bold text-slate-800 uppercase">🎨 Academy Logo, Header Details &amp; Financial Password Setup (Saved in IndexedDB)</h2>
+      <h2 class="text-sm font-bold text-slate-800 uppercase">🎨 Academy Logo, Header Details &amp; Financial Password Setup (Synced with Firestore)</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
           <label class="block text-xs font-semibold text-slate-600">Academy Name</label>
@@ -52,7 +52,7 @@ mountView(`
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600">Official Email</label>
-          <input id="brandEmailInput" type="text" placeholder="muhammad.zohaib.748@nayapay" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <input id="brandEmailInput" type="text" placeholder="contact.razatutors@gmail.com" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600">Upload Academy Logo (For Sidebar &amp; PDFs)</label>
@@ -70,73 +70,27 @@ mountView(`
       </div>
     </div>
 
-    <!-- Change My Login Password -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
-      <div>
-        <h2 class="text-sm font-bold text-slate-800 uppercase">🔐 Change My Login Password</h2>
-        <p class="text-xs text-slate-500">Apna purana weak password badal kar 8+ characters ka strong encrypted password rakhein.</p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-        <input id="changeCurrPass" type="password" placeholder="Current Password" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        <input id="changeNewPass" type="password" placeholder="New Strong Password" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        <input id="changeConfirmPass" type="password" placeholder="Confirm New Password" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        <button id="btnChangeMyPassword" type="button" class="px-4 py-2 rounded-lg text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 transition">
-          🔑 Update Password
+    <!-- Firebase Auth & Account Management -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 uppercase">🔐 Admin Login Password (Firebase Auth)</h2>
+          <p class="text-xs text-slate-500 mt-1">
+            Apna login password change karne ke liye neeche button dabao — Firebase aap ki registered email par official reset link bhej dega.
+          </p>
+        </div>
+        <button id="btnFirebaseResetPass" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition">
+          📧 Send Password Reset Email
         </button>
       </div>
 
-      <ul class="list-disc pl-5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
-        <li id="changeRuleLen" class="text-slate-500">✗ Minimum 8 characters</li>
-        <li id="changeRuleUpper" class="text-slate-500">✗ At least 1 Capital letter (A-Z)</li>
-        <li id="changeRuleNum" class="text-slate-500">✗ At least 1 Number (0-9)</li>
-        <li id="changeRuleSym" class="text-slate-500">✗ At least 1 Symbol (@#$%!&amp;*)</li>
-      </ul>
-    </div>
-
-    <!-- Staff Accounts -->
-    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-bold text-slate-800 uppercase">Teacher &amp; Staff Login Accounts</h2>
-        <span id="adminTotalUsersBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Total Accounts: 1</span>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
-        <input id="adminNewUserName" type="text" placeholder="Full Name" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        <input id="adminNewUserEmail" type="text" placeholder="Username / Email" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        <input id="adminNewUserPass" type="password" placeholder="Strong Password (8+ chars)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        <select id="adminNewUserRole" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-          <option value="Staff / Teacher">Staff / Teacher</option>
-          <option value="Super Admin">Super Admin</option>
-        </select>
-        <button id="btnAdminCreateUser" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
-          + Create Account
-        </button>
-      </div>
-
-      <!-- Live Password Rules Checklist (Unordered List) -->
-      <ul class="list-disc pl-5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
-        <li id="adminRuleLen" class="text-slate-500">✗ Minimum 8 characters</li>
-        <li id="adminRuleUpper" class="text-slate-500">✗ At least 1 Capital letter (A-Z)</li>
-        <li id="adminRuleNum" class="text-slate-500">✗ At least 1 Number (0-9)</li>
-        <li id="adminRuleSym" class="text-slate-500">✗ At least 1 Symbol (@#$%!&amp;*)</li>
-      </ul>
-
-      <div class="overflow-x-auto pt-3">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
-              <th class="py-3 px-4">Name</th>
-              <th class="py-3 px-4">Username</th>
-              <th class="py-3 px-4">Password</th>
-              <th class="py-3 px-4">Role</th>
-              <th class="py-3 px-4 text-center">Status</th>
-              <th class="py-3 px-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="adminUsersTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
-        </table>
+      <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 shadow-xs space-y-2">
+        <h2 class="text-sm font-bold text-slate-800 uppercase">👥 Staff &amp; Admin Accounts</h2>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Security ke liye naye Admin ya Teacher login accounts sirf <strong>Firebase Console → Authentication → Users</strong> se add ya disable kiye ja sakte hain.
+        </p>
       </div>
     </div>
+
   </section>
 `);
