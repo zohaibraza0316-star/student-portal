@@ -1,7 +1,7 @@
 // ==========================================
 // RAZA TUTORS — OFFLINE-FIRST + FIREBASE SAFE SERVICE WORKER
 // ==========================================
-const CACHE_NAME = 'raza-tutors-offline-pwa-v5.4';
+const CACHE_NAME = 'raza-tutors-offline-pwa-v5.5';
 
 const PRECACHE_ASSETS = [
   "./",
@@ -127,6 +127,9 @@ self.addEventListener('fetch', (event) => {
 
   // 2) Bypass all external APIs (Firestore real-time sync, Firebase Auth, Google APIs)
   if (url.origin !== self.location.origin) return;
+
+  // 3) Bypass standalone tools (like cards.html) so SW never redirects them to index.html
+  if (url.pathname.includes('cards')) return;
 
   // A) Page Navigations (Network-first with fast offline cache fallback)
   if (req.mode === 'navigate') {
