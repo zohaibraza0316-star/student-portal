@@ -5,60 +5,57 @@ const MADANI_QAIDA_SYLLABUS = [
   {
     id: 's1', short: 'Sabaq 1', title: 'Sabaq 1: Huroof-e-Mufradat',
     questions: [
-      'Huroof-e-Mufradat kitne hain? (29)',
-      'Huroof-e-Musta\'liyah (7) aur majmua?',
-      'Honton wale huroof (4: ب ف م و)?',
-      'Huroof-e-Safeeriyah / seeti wale (3: ز س ص)?',
-      'Mufradat ki arabi lehje mein adaigi'
+      'Huroof-e-Mufradat kitne hain?',
+      'Huroof-e-Musta\'liyah kitne hain aur kaun kaun se hain?',
+      'Huroof-e-Musta\'liyah ko kaise parhte hain aur in ka majmua kya hai?',
+      'Honton se ada hone wale huroof kitne hain aur kaun kaun se hain?',
+      'Huroof-e-Safeeriyah (seeti wale huroof) kitne hain aur kaun kaun se hain?'
     ]
   },
   {
     id: 's2', short: 'Sabaq 2', title: 'Sabaq 2: Huroof-e-Murakkabat',
     questions: [
-      'Murakkab huroof ki shakl se pehchan',
-      'Nuqton ke farq se huroof ki pehchan',
-      'Alag-alag arabi lehje mein adaigi'
+      'Murakkab huroof ki shakl aur nuqton se pehchan',
+      'Murakkab huroof ko kis lehje mein parhenge?'
     ]
   },
   {
     id: 's3', short: 'Sabaq 3', title: 'Sabaq 3: Harakaat',
     questions: [
-      'Harakaat kise kehte hain? (Zabar, Zer, Pesh)',
-      'Harakaat kaise parhenge? (Baghair khenche/jhatke)',
-      'Alif par harakat ho to kya parhenge? (Hamza)',
-      'Ra kab pur aur kab bareek hoti hai?'
+      'Harakaat kise kehte hain?',
+      'Harakaat ko kis tarah parhenge?',
+      'Alif par koi harakat ya jazm aa jaye to kya parhenge?',
+      'Ra ko kab pur aur kab bareek parhenge?'
     ]
   },
   {
     id: 's4', short: 'Sabaq 4', title: 'Sabaq 4: Harakaat Mashq (Rawan)',
     questions: [
-      'Milti julti awazon mein farq (ت/ط، ز/ذ، ظ/ض)',
-      'Milti julti awazon mein farq (ث/س، ق/ک، ح/ہ)',
-      'Rawan parhne ki mashq'
+      'Milti julti awazon wale huroof mein farq',
+      'Harakaat ki rawan mashq'
     ]
   },
   {
     id: 's5', short: 'Sabaq 5', title: 'Sabaq 5: Tanween',
     questions: [
-      'Tanween kise kehte hain? (Do Zabar/Zer/Pesh)',
-      'Tanween ki awaz kaisi hoti hai? (Noon Sakin)',
+      'Tanween kise kehte hain?',
+      'Tanween ki awaz kis ki tarah hoti hai?',
       'Tanween ke hije aur adaigi'
     ]
   },
   {
     id: 's6', short: 'Sabaq 6', title: 'Sabaq 6: Harakaat & Tanween Mashq',
     questions: [
-      'Hije kar ke parhna',
-      'Rawan parhna',
-      'Huroof-e-Musta\'liyah ki durust adaigi'
+      'Harakaat aur Tanween ki hije mashq',
+      'Harakaat aur Tanween ki rawan mashq'
     ]
   },
   {
     id: 's7', short: 'Sabaq 7', title: 'Sabaq 7: Huroof-e-Maddah',
     questions: [
-      'Huroof-e-Maddah kitne aur kaunse hain? (3)',
-      'Alif, Waw, Ya Maddah kab honge?',
-      'Huroof-e-Maddah kitna khenchte hain? (1 Alif)',
+      'Huroof-e-Maddah kitne hain aur kaun kaun se hain?',
+      'Alif Maddah, Waw Maddah aur Ya Maddah kab hoga?',
+      'Huroof-e-Maddah ko kaise parhte hain?',
       'Jazm aur Sakin kise kehte hain?'
     ]
   },
@@ -66,139 +63,149 @@ const MADANI_QAIDA_SYLLABUS = [
     id: 's8', short: 'Sabaq 8', title: 'Sabaq 8: Khari Harakaat',
     questions: [
       'Khari Harakaat kise kehte hain?',
-      'Khari Harakaat kitna khenchte hain? (1 Alif)',
-      'Milti julti awazon mein farq'
+      'Khari Harakaat ko kaise parhte hain?',
+      'Milti julti awazon wale huroof mein farq'
     ]
   },
   {
     id: 's9', short: 'Sabaq 9', title: 'Sabaq 9: Huroof-e-Leen',
     questions: [
-      'Huroof-e-Leen kitne aur kaunse hain? (2: Waw, Ya)',
+      'Huroof-e-Leen kitne hain aur kaun kaun se hain?',
       'Waw Leen aur Ya Leen kab hoga?',
-      'Huroof-e-Leen kaise parhte hain? (Narmi se)'
+      'Huroof-e-Leen ko kis tarah parhte hain?'
     ]
   },
   {
     id: 's10', short: 'Sabaq 10', title: 'Sabaq 10: Pichle Asbaq ki Mashq',
     questions: [
-      'Harakaat aur Tanween ki pehchan',
-      'Maddah, Khari Harakaat aur Leen ki pehchan',
-      'Hije aur Rawan ki mashq'
+      'Harakaat, Tanween aur Maddah ki pehchan',
+      'Khari Harakaat aur Huroof-e-Leen ki pehchan',
+      'Hije aur Rawan ki mukammal mashq'
     ]
   },
   {
     id: 's11', short: 'Sabaq 11', title: 'Sabaq 11: Sukoon (Jazm) & Qalqalah',
     questions: [
-      'Qalqalah ke ma\'ni kya hain?',
-      'Huroof-e-Qalqalah (5) aur majmua (قُطْبُ جَدٍ)?',
-      'Qalqalah kab khoob zahir hota hai? (Sakin)',
-      'Hamza Sakinah kaise parhenge? (Jhatka de kar)'
+      'Qalqalah ke kya ma\'ni hain?',
+      'Huroof-e-Qalqalah kitne hain, kaun kaun se hain aur in ka majmua kya hai?',
+      'Huroof-e-Qalqalah mein kab qalqalah khoob zahir hoga?',
+      'Agar Huroof-e-Qalqalah mushaddad hon to unhein kaise parhenge?',
+      'Hamza Sakinah ko kaise parhenge?'
     ]
   },
   {
     id: 's12', short: 'Sabaq 12', title: 'Sabaq 12: Noon Sakin (Izhar, Ikhfa)',
     questions: [
-      'Noon Sakin aur Tanween ke 4 qawaid?',
-      'Izhar ka qaida aur Huroof-e-Halqi (6)?',
-      'Ikhfa ka qaida aur Huroof-e-Ikhfa (15)?'
+      'Noon Sakin aur Tanween ke kitne qawaid hain aur kaun kaun se hain?',
+      'Izhar ka qaida sunayein',
+      'Huroof-e-Halqi kitne hain aur kaun kaun se hain?',
+      'Ikhfa ka qaida sunayein',
+      'Huroof-e-Ikhfa kitne hain aur kaun kaun se hain?'
     ]
   },
   {
     id: 's13', short: 'Sabaq 13', title: 'Sabaq 13: Tashdeed',
     questions: [
-      'Tashdeed kise kehte hain aur Mushaddad kaise parhenge?',
-      'Noon aur Meem Mushaddad mein kya hoga? (Ghunna)',
-      'Ghunna kise kehte hain aur miqdar (1 Alif)?'
+      'Tashdeed kise kehte hain aur tashdeed wale harf ko kya kehte hain?',
+      'Noon mushaddad aur Meem mushaddad mein kya hoga?',
+      'Ghunna kise kehte hain aur is ki miqdar kya hai?',
+      'Mushaddad harf ko kis tarah parhenge?'
     ]
   },
   {
     id: 's14', short: 'Sabaq 14', title: 'Sabaq 14: Noon Sakin (Idgham, Iqlab)',
     questions: [
-      'Idgham ka qaida aur Huroof-e-Yarmaloon (6)?',
-      'Iqlab ka qaida (ب aane par Meem se badalna)?',
-      'Idgham aur Iqlab ki mashq'
+      'Idgham ka qaida sunayein',
+      'Huroof-e-Yarmaloon kitne hain aur kaun kaun se hain?',
+      'Iqlab ka qaida sunayein'
     ]
   },
   {
     id: 's15', short: 'Sabaq 15', title: 'Sabaq 15: Meem Sakin ke Qawaid',
     questions: [
-      'Meem Sakin ke 3 qawaid kaunse hain?',
-      'Idgham Shafawi (م) aur Ikhfa Shafawi (ب)?',
-      'Izhar Shafawi ka qaida?'
+      'Meem Sakin ke kitne qawaid hain aur kaun kaun se hain?',
+      'Idgham Shafawi ka qaida sunayein',
+      'Ikhfa Shafawi ka qaida sunayein',
+      'Izhar Shafawi ka qaida sunayein'
     ]
   },
   {
     id: 's16', short: 'Sabaq 16', title: 'Sabaq 16: Tafkheem & Tarqeeq',
     questions: [
-      'Tafkheem o Tarqeeq ke ma\'ni?',
-      'Lafz-e-Allah ka Lam kab pur aur kab bareek?',
-      'Alif kab pur aur kab bareek?',
-      'Ra ko pur aur bareek parhne ki sooratein?'
+      'Tafkheem o Tarqeeq ke kya ma\'ni hain?',
+      'Ism-e-Jalalat Allah ke Lam ko kab pur aur kab bareek parhenge?',
+      'Alif ko kab pur aur kab bareek parhenge?',
+      'Ra ko pur parhne ki sooratein batayein',
+      'Ra ko bareek parhne ki sooratein batayein',
+      'Aarzi zer kise kehte hain?'
     ]
   },
   {
     id: 's17', short: 'Sabaq 17', title: 'Sabaq 17: Maddaat',
     questions: [
-      'Madd ke ma\'ni, 2 sabab aur 6 aqsam?',
-      'Madd Muttasil & Munfasil (2.5 Alif)?',
-      'Madd Lazim & Leen Lazim (3 Alif)?',
-      'Madd Aariz & Leen Aariz (1-3 Alif)?'
+      'Madd ke kya ma\'ni hain, is ke kitne sabab hain aur kaun kaun se hain?',
+      'Madd ki kitni qismein hain aur kaun kaun si hain?',
+      'Madd Muttasil aur Madd Munfasil kab hoga aur kitna khenchte hain?',
+      'Madd Lazim aur Madd Leen Lazim kab hoga aur kitna khenchte hain?',
+      'Madd Aariz aur Madd Leen Aariz kab hoga aur kitna khenchte hain?'
     ]
   },
   {
     id: 's18', short: 'Sabaq 18', title: 'Sabaq 18: Huroof-e-Muqatta\'at',
     questions: [
-      'Muqatta\'at ki alag-alag adaigi',
-      'Maddaat aur Ghunna ki miqdar'
+      'Huroof-e-Muqatta\'at ki alag-alag adaigi',
+      'Maddaat aur Ghunna ki miqdar ki adaigi'
     ]
   },
   {
     id: 's19', short: 'Sabaq 19', title: 'Sabaq 19: Zaaid Alif',
     questions: [
-      'Zaaid Alif kise kehte hain?',
-      'Waqf aur Wasl mein Zaaid Alif ka hukm'
+      'Zaaid Alif kise kehte hain aur kya isay parhte hain?'
     ]
   },
   {
     id: 's20', short: 'Sabaq 20', title: 'Sabaq 20: Mutafarriq Qawaid',
     questions: [
-      'Izhar-e-Mutlaq (4 kalimaat)?',
+      'Dunya, Bunyan, Sinwan aur Qinwan ke Noon Sakin mein kaun sa qaida hoga?',
       'Saktah kise kehte hain?',
-      'Tasheel aur Imalah kise kehte hain?'
+      'Tasheel ke kya ma\'ni hain?',
+      'Imalah kise kehte hain aur Imalah ki Ra ko kis tarah parhenge?'
     ]
   },
   {
     id: 's21', short: 'Sabaq 21', title: 'Sabaq 21: Waqf & Alamaat',
     questions: [
-      'Waqf mein Harakaat, Do Zabar aur Gol Ta ka hukm?',
+      'Waqf ke kya ma\'ni hain?',
+      'Waqf ki halat mein harakaat, do zabar aur gol ta ka kya hukm hai?',
       'Noon-e-Qutni kise kehte hain?',
-      'Alamaat-e-Waqf (م، ط، ج، ز، ص، لا) aur I\'adah?'
+      'Alamaat-e-Waqf ki wazahat farmayein',
+      'I\'adah kise kehte hain?'
     ]
   },
   {
     id: 's22', short: 'Sabaq 22', title: 'Sabaq 22: Namaz',
     questions: [
-      'Sana, Ta\'awwuz, Tasmiyah',
-      'Surah Fatiha & Surah Ikhlas',
-      'Ruku/Sajdah Tasbeehat & Tashahhud',
-      'Durood Ibrahim, Dua-e-Masoora & Qunoot'
+      'Takbeer-e-Tahreemah, Sana, Ta\'awwuz aur Tasmiyah',
+      'Surah Fatiha aur Surah Ikhlas',
+      'Ruku o Sajdah ki tasbeehat aur Tashahhud',
+      'Durood-e-Ibrahim, Dua-e-Masoora aur Dua-e-Qunoot'
     ]
   },
   {
     id: 'kalmas', short: '6 Kalmas', title: '6 Kalmas', isKalma: true,
     questions: [
-      '1st Kalma (Tayyibah)',
-      '2nd Kalma (Shahadah)',
-      '3rd Kalma (Tamjeed)',
-      '4th Kalma (Tawheed)',
-      '5th Kalma (Astaghfar)',
-      '6th Kalma (Radde Kufr)'
+      '1st Kalma — Tayyibah',
+      '2nd Kalma — Shahadah',
+      '3rd Kalma — Tamjeed',
+      '4th Kalma — Tawheed',
+      '5th Kalma — Astaghfar',
+      '6th Kalma — Radde Kufr'
     ]
   },
   {
     id: 'duas', short: 'Masnoon Duas', title: 'Masnoon Duas',
     questions: [
-      'Sabaq yaad karne ki dua',
+      'Sabaq yaad karne se pehle ki dua',
       'Khane se pehle aur baad ki dua',
       'Sone aur jaagne ki dua',
       'Ilm mein izafe ki dua'
@@ -207,10 +214,11 @@ const MADANI_QAIDA_SYLLABUS = [
   {
     id: 'faraiz', short: 'Wudu/Namaz Faraiz', title: 'Wudu, Ghusl & Namaz Faraiz',
     questions: [
-      'Wudu ke 4 faraiz',
-      'Ghusl ke 3 faraiz',
-      'Tayammum ke 3 faraiz',
-      'Namaz ki 6 sharait aur 7 faraiz'
+      'Wudu ke kitne faraiz hain aur kaun kaun se hain?',
+      'Ghusl ke kitne faraiz hain aur kaun kaun se hain?',
+      'Tayammum ke kitne faraiz hain aur kaun kaun se hain?',
+      'Namaz ki kitni sharait hain aur kaun kaun si hain?',
+      'Namaz ke kitne faraiz hain aur kaun kaun se hain?'
     ]
   }
 ];
@@ -232,14 +240,13 @@ function getGradeInfo(pct) {
 function renderTopicPills() {
   const wrap = document.getElementById('qaidaTopicPills');
   if (!wrap) return;
-  const counts = {};
-  activeMarkRows.forEach(r => { counts[r.syllabusId] = (counts[r.syllabusId] || 0) + 1; });
+  const selectedIds = new Set(activeMarkRows.map(r => r.syllabusId));
 
   wrap.innerHTML = MADANI_QAIDA_SYLLABUS.map(item => {
-    const c = counts[item.id] || 0;
-    return `<button type="button" data-add-topic="${item.id}" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
-      c > 0 ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-    }">${escapeHtml(item.short)}${c > 0 ? ` (${c})` : ''}</button>`;
+    const isSelected = selectedIds.has(item.id);
+    return `<button type="button" data-toggle-topic="${item.id}" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+      isSelected ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+    }">${escapeHtml(item.short)}</button>`;
   }).join('');
 }
 
@@ -642,20 +649,22 @@ async function handleSaveTest(openAsFullRecord = false) {
   showToast(openAsFullRecord ? 'Full Record Invoice saved!' : 'Result Card saved!');
 }
 
-// Click Listeners (Presets, Add Chapter, +Q Duplicate, Remove, Mistake Tags)
+// Click Listeners (Presets, Toggle Chapter Pill, +Q Duplicate, Remove, Mistake Tags)
 document.getElementById('viewMarks').addEventListener('click', (e) => {
   const presetBtn = e.target.closest('button[data-preset]');
   if (presetBtn) return applySyllabusPreset(presetBtn.getAttribute('data-preset'));
 
-  const addBtn = e.target.closest('button[data-add-topic]');
-  if (addBtn) {
-    const id = addBtn.getAttribute('data-add-topic');
-    const item = MADANI_QAIDA_SYLLABUS.find(x => x.id === id);
-    if (item) {
-      activeMarkRows.push(createRowFromSyllabus(item));
-      renderActiveMarkRows();
+  const toggleBtn = e.target.closest('button[data-toggle-topic]');
+  if (toggleBtn) {
+    const id = toggleBtn.getAttribute('data-toggle-topic');
+    const hasTopic = activeMarkRows.some(r => r.syllabusId === id);
+    if (hasTopic) {
+      activeMarkRows = activeMarkRows.filter(r => r.syllabusId !== id);
+    } else {
+      const item = MADANI_QAIDA_SYLLABUS.find(x => x.id === id);
+      if (item) activeMarkRows.push(createRowFromSyllabus(item));
     }
-    return;
+    return renderActiveMarkRows();
   }
 
   const dupBtn = e.target.closest('button[data-dup-row]');
