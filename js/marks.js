@@ -1,38 +1,224 @@
 // ==========================================
-// TAB 9: MADANI QAIDA 100-MARKS TEST & RESULT CARD SYSTEM
+// TAB 9: MADANI QAIDA 100-MARKS TEST, QUESTIONS & RESULT CARD SYSTEM
 // ==========================================
 const MADANI_QAIDA_SYLLABUS = [
-  { id: 's1', short: 'Sabaq 1', title: 'Sabaq 1: Huroof-e-Mufradat', guide: 'Sawal: Huroof-e-Mufradat kitne hain (29)? Musta\'liyah (7: خ ص ض ط ظ غ ق)? Honton wale (4: ب ف م و)? Seeti wale (3: ز س ص)?' },
-  { id: 's2', short: 'Sabaq 2', title: 'Sabaq 2: Huroof-e-Murakkabat', guide: 'Practical: Murakkab huroof ki shakl aur nuqton ke farq se pehchan check karein.' },
-  { id: 's3', short: 'Sabaq 3', title: 'Sabaq 3: Harakaat', guide: 'Sawal: Harakaat kise kehte hain (Zabar, Zer, Pesh)? Kaise parhenge (baghair khenche, baghair jhatka diye)?' },
-  { id: 's4', short: 'Sabaq 4', title: 'Sabaq 4: Harakaat Mashq (Rawan)', guide: 'Practical: Milti julti awazon mein farq (ت/ط، ز/ذ، ظ/ض، ث/س، ق/ک، ح/ہ).' },
-  { id: 's5', short: 'Sabaq 5', title: 'Sabaq 5: Tanween', guide: 'Sawal: Tanween kise kehte hain (Do Zabar, Do Zer, Do Pesh)? Is ki awaz kaisi hoti hai (Noon Sakin ki tarah)?' },
-  { id: 's6', short: 'Sabaq 6', title: 'Sabaq 6: Harakaat & Tanween Mashq', guide: 'Practical: Hije aur Rawan dono check karein, khas taur par Huroof-e-Musta\'liyah.' },
-  { id: 's7', short: 'Sabaq 7', title: 'Sabaq 7: Huroof-e-Maddah', guide: 'Sawal: Huroof-e-Maddah kitne hain (3: Alif, Waw, Ya)? Kab hote hain? Kitna khenchte hain (1 Alif / 2 Harakaat)?' },
-  { id: 's8', short: 'Sabaq 8', title: 'Sabaq 8: Khari Harakaat', guide: 'Sawal: Khari Harakaat kise kehte hain (Khara Zabar, Khari Zer, Ulta Pesh)? Kitna khenchte hain (1 Alif)?' },
-  { id: 's9', short: 'Sabaq 9', title: 'Sabaq 9: Huroof-e-Leen', guide: 'Sawal: Huroof-e-Leen kitne hain (2: Waw, Ya)? Kab hote hain (Sakin se pehle Zabar)? Kaise parhte hain (narmi se)?' },
-  { id: 's10', short: 'Sabaq 10', title: 'Sabaq 10: Pichle Asbaq ki Mashq', guide: 'Practical: Harakaat, Tanween, Maddah, Khari Harakaat aur Leen ki combined mashq.' },
-  { id: 's11', short: 'Sabaq 11', title: 'Sabaq 11: Sukoon (Jazm) & Qalqalah', guide: 'Sawal: Qalqalah ke ma\'ni? Huroof-e-Qalqalah (5: ق ط ب ج د)? Hamza Sakinah kaise parhenge (jhatka de kar)?' },
-  { id: 's12', short: 'Sabaq 12', title: 'Sabaq 12: Noon Sakin (Izhar, Ikhfa)', guide: 'Sawal: 4 Qawaid? Izhar (Huroof-e-Halqi 6 - baghair ghunna)? Ikhfa (15 huroof - ghunna ke saath)?' },
-  { id: 's13', short: 'Sabaq 13', title: 'Sabaq 13: Tashdeed', guide: 'Sawal: Tashdeed kise kehte hain? Noon/Meem Mushaddad mein kya hoga (Ghunna = 1 Alif)?' },
-  { id: 's14', short: 'Sabaq 14', title: 'Sabaq 14: Noon Sakin (Idgham, Iqlab)', guide: 'Sawal: Huroof-e-Yarmaloon (6: ی ر م ل و ن)? Idgham kab aur Iqlab (ب aane par Meem se badalna)?' },
-  { id: 's15', short: 'Sabaq 15', title: 'Sabaq 15: Meem Sakin ke Qawaid', guide: 'Sawal: 3 Qawaid: Idgham Shafawi (م), Ikhfa Shafawi (ب), Izhar Shafawi (baqi huroof).' },
-  { id: 's16', short: 'Sabaq 16', title: 'Sabaq 16: Tafkheem & Tarqeeq', guide: 'Sawal: Lafz-e-Allah ka Lam kab pur/bareek? Alif aur Ra kab pur aur kab bareek honge?' },
-  { id: 's17', short: 'Sabaq 17', title: 'Sabaq 17: Maddaat', guide: 'Sawal: Madd ke 2 sabab (Hamza, Sukoon), 6 aqsam (Muttasil, Munfasil, Lazim, Leen Lazim, Aariz, Leen Aariz).' },
-  { id: 's18', short: 'Sabaq 18', title: 'Sabaq 18: Huroof-e-Muqatta\'at', guide: 'Practical: Alag-alag parhna, madd ki miqdar aur ghunna ki adaigi.' },
-  { id: 's19', short: 'Sabaq 19', title: 'Sabaq 19: Zaaid Alif', guide: 'Sawal: Gol daire wala Zaaid Alif kise kehte hain aur kab parhte/nahi parhte?' },
-  { id: 's20', short: 'Sabaq 20', title: 'Sabaq 20: Mutafarriq Qawaid', guide: 'Sawal: Izhar-e-Mutlaq (4 kalimaat), Saktah, Tasheel aur Imalah.' },
-  { id: 's21', short: 'Sabaq 21', title: 'Sabaq 21: Waqf & Alamaat', guide: 'Sawal: Waqf mein Gol Ta aur Do Zabar ka hukm? Noon-e-Qutni? Alamaat-e-Waqf (م، ط، ج، ز، ص، لا).' },
-  { id: 's22', short: 'Sabaq 22', title: 'Sabaq 22: Namaz', guide: 'Practical: Sana, Surah Fatiha, Tashahhud, Durood, Dua-e-Masoora aur Qunoot.' },
-  { id: 'kalmas', short: '6 Kalmas', title: '6 Kalmas (Oral & Pronunciation)', guide: 'Sawal: Kalmas ki adaigi, harakaat aur yaad-dasht check karein.' },
-  { id: 'duas', short: 'Masnoon Duas', title: 'Masnoon Duas', guide: 'Sawal: Rozmarra ki Masnoon Duain aur un ki durust adaigi.' },
-  { id: 'faraiz', short: 'Wudu/Namaz Faraiz', title: 'Wudu, Ghusl & Namaz Faraiz', guide: 'Sawal: Wudu ke 4 faraiz, Ghusl ke 3 faraiz, Namaz ki 6 sharait aur 7 faraiz.' }
+  {
+    id: 's1', short: 'Sabaq 1', title: 'Sabaq 1: Huroof-e-Mufradat',
+    questions: [
+      'Huroof-e-Mufradat kitne hain? (29)',
+      'Huroof-e-Musta\'liyah (7) aur majmua?',
+      'Honton wale huroof (4: ب ف م و)?',
+      'Huroof-e-Safeeriyah / seeti wale (3: ز س ص)?',
+      'Mufradat ki arabi lehje mein adaigi'
+    ]
+  },
+  {
+    id: 's2', short: 'Sabaq 2', title: 'Sabaq 2: Huroof-e-Murakkabat',
+    questions: [
+      'Murakkab huroof ki shakl se pehchan',
+      'Nuqton ke farq se huroof ki pehchan',
+      'Alag-alag arabi lehje mein adaigi'
+    ]
+  },
+  {
+    id: 's3', short: 'Sabaq 3', title: 'Sabaq 3: Harakaat',
+    questions: [
+      'Harakaat kise kehte hain? (Zabar, Zer, Pesh)',
+      'Harakaat kaise parhenge? (Baghair khenche/jhatke)',
+      'Alif par harakat ho to kya parhenge? (Hamza)',
+      'Ra kab pur aur kab bareek hoti hai?'
+    ]
+  },
+  {
+    id: 's4', short: 'Sabaq 4', title: 'Sabaq 4: Harakaat Mashq (Rawan)',
+    questions: [
+      'Milti julti awazon mein farq (ت/ط، ز/ذ، ظ/ض)',
+      'Milti julti awazon mein farq (ث/س، ق/ک، ح/ہ)',
+      'Rawan parhne ki mashq'
+    ]
+  },
+  {
+    id: 's5', short: 'Sabaq 5', title: 'Sabaq 5: Tanween',
+    questions: [
+      'Tanween kise kehte hain? (Do Zabar/Zer/Pesh)',
+      'Tanween ki awaz kaisi hoti hai? (Noon Sakin)',
+      'Tanween ke hije aur adaigi'
+    ]
+  },
+  {
+    id: 's6', short: 'Sabaq 6', title: 'Sabaq 6: Harakaat & Tanween Mashq',
+    questions: [
+      'Hije kar ke parhna',
+      'Rawan parhna',
+      'Huroof-e-Musta\'liyah ki durust adaigi'
+    ]
+  },
+  {
+    id: 's7', short: 'Sabaq 7', title: 'Sabaq 7: Huroof-e-Maddah',
+    questions: [
+      'Huroof-e-Maddah kitne aur kaunse hain? (3)',
+      'Alif, Waw, Ya Maddah kab honge?',
+      'Huroof-e-Maddah kitna khenchte hain? (1 Alif)',
+      'Jazm aur Sakin kise kehte hain?'
+    ]
+  },
+  {
+    id: 's8', short: 'Sabaq 8', title: 'Sabaq 8: Khari Harakaat',
+    questions: [
+      'Khari Harakaat kise kehte hain?',
+      'Khari Harakaat kitna khenchte hain? (1 Alif)',
+      'Milti julti awazon mein farq'
+    ]
+  },
+  {
+    id: 's9', short: 'Sabaq 9', title: 'Sabaq 9: Huroof-e-Leen',
+    questions: [
+      'Huroof-e-Leen kitne aur kaunse hain? (2: Waw, Ya)',
+      'Waw Leen aur Ya Leen kab hoga?',
+      'Huroof-e-Leen kaise parhte hain? (Narmi se)'
+    ]
+  },
+  {
+    id: 's10', short: 'Sabaq 10', title: 'Sabaq 10: Pichle Asbaq ki Mashq',
+    questions: [
+      'Harakaat aur Tanween ki pehchan',
+      'Maddah, Khari Harakaat aur Leen ki pehchan',
+      'Hije aur Rawan ki mashq'
+    ]
+  },
+  {
+    id: 's11', short: 'Sabaq 11', title: 'Sabaq 11: Sukoon (Jazm) & Qalqalah',
+    questions: [
+      'Qalqalah ke ma\'ni kya hain?',
+      'Huroof-e-Qalqalah (5) aur majmua (قُطْبُ جَدٍ)?',
+      'Qalqalah kab khoob zahir hota hai? (Sakin)',
+      'Hamza Sakinah kaise parhenge? (Jhatka de kar)'
+    ]
+  },
+  {
+    id: 's12', short: 'Sabaq 12', title: 'Sabaq 12: Noon Sakin (Izhar, Ikhfa)',
+    questions: [
+      'Noon Sakin aur Tanween ke 4 qawaid?',
+      'Izhar ka qaida aur Huroof-e-Halqi (6)?',
+      'Ikhfa ka qaida aur Huroof-e-Ikhfa (15)?'
+    ]
+  },
+  {
+    id: 's13', short: 'Sabaq 13', title: 'Sabaq 13: Tashdeed',
+    questions: [
+      'Tashdeed kise kehte hain aur Mushaddad kaise parhenge?',
+      'Noon aur Meem Mushaddad mein kya hoga? (Ghunna)',
+      'Ghunna kise kehte hain aur miqdar (1 Alif)?'
+    ]
+  },
+  {
+    id: 's14', short: 'Sabaq 14', title: 'Sabaq 14: Noon Sakin (Idgham, Iqlab)',
+    questions: [
+      'Idgham ka qaida aur Huroof-e-Yarmaloon (6)?',
+      'Iqlab ka qaida (ب aane par Meem se badalna)?',
+      'Idgham aur Iqlab ki mashq'
+    ]
+  },
+  {
+    id: 's15', short: 'Sabaq 15', title: 'Sabaq 15: Meem Sakin ke Qawaid',
+    questions: [
+      'Meem Sakin ke 3 qawaid kaunse hain?',
+      'Idgham Shafawi (م) aur Ikhfa Shafawi (ب)?',
+      'Izhar Shafawi ka qaida?'
+    ]
+  },
+  {
+    id: 's16', short: 'Sabaq 16', title: 'Sabaq 16: Tafkheem & Tarqeeq',
+    questions: [
+      'Tafkheem o Tarqeeq ke ma\'ni?',
+      'Lafz-e-Allah ka Lam kab pur aur kab bareek?',
+      'Alif kab pur aur kab bareek?',
+      'Ra ko pur aur bareek parhne ki sooratein?'
+    ]
+  },
+  {
+    id: 's17', short: 'Sabaq 17', title: 'Sabaq 17: Maddaat',
+    questions: [
+      'Madd ke ma\'ni, 2 sabab aur 6 aqsam?',
+      'Madd Muttasil & Munfasil (2.5 Alif)?',
+      'Madd Lazim & Leen Lazim (3 Alif)?',
+      'Madd Aariz & Leen Aariz (1-3 Alif)?'
+    ]
+  },
+  {
+    id: 's18', short: 'Sabaq 18', title: 'Sabaq 18: Huroof-e-Muqatta\'at',
+    questions: [
+      'Muqatta\'at ki alag-alag adaigi',
+      'Maddaat aur Ghunna ki miqdar'
+    ]
+  },
+  {
+    id: 's19', short: 'Sabaq 19', title: 'Sabaq 19: Zaaid Alif',
+    questions: [
+      'Zaaid Alif kise kehte hain?',
+      'Waqf aur Wasl mein Zaaid Alif ka hukm'
+    ]
+  },
+  {
+    id: 's20', short: 'Sabaq 20', title: 'Sabaq 20: Mutafarriq Qawaid',
+    questions: [
+      'Izhar-e-Mutlaq (4 kalimaat)?',
+      'Saktah kise kehte hain?',
+      'Tasheel aur Imalah kise kehte hain?'
+    ]
+  },
+  {
+    id: 's21', short: 'Sabaq 21', title: 'Sabaq 21: Waqf & Alamaat',
+    questions: [
+      'Waqf mein Harakaat, Do Zabar aur Gol Ta ka hukm?',
+      'Noon-e-Qutni kise kehte hain?',
+      'Alamaat-e-Waqf (م، ط، ج، ز، ص، لا) aur I\'adah?'
+    ]
+  },
+  {
+    id: 's22', short: 'Sabaq 22', title: 'Sabaq 22: Namaz',
+    questions: [
+      'Sana, Ta\'awwuz, Tasmiyah',
+      'Surah Fatiha & Surah Ikhlas',
+      'Ruku/Sajdah Tasbeehat & Tashahhud',
+      'Durood Ibrahim, Dua-e-Masoora & Qunoot'
+    ]
+  },
+  {
+    id: 'kalmas', short: '6 Kalmas', title: '6 Kalmas (Oral & Pronunciation)',
+    questions: [
+      '1st Kalma (Tayyibah)',
+      '2nd Kalma (Shahadah)',
+      '3rd Kalma (Tamjeed)',
+      '4th Kalma (Tawheed)',
+      '5th Kalma (Astaghfar)',
+      '6th Kalma (Radde Kufr)'
+    ]
+  },
+  {
+    id: 'duas', short: 'Masnoon Duas', title: 'Masnoon Duas',
+    questions: [
+      'Sabaq yaad karne ki dua',
+      'Khane se pehle aur baad ki dua',
+      'Sone aur jaagne ki dua',
+      'Ilm mein izafe ki dua'
+    ]
+  },
+  {
+    id: 'faraiz', short: 'Wudu/Namaz Faraiz', title: 'Wudu, Ghusl & Namaz Faraiz',
+    questions: [
+      'Wudu ke 4 faraiz',
+      'Ghusl ke 3 faraiz',
+      'Tayammum ke 3 faraiz',
+      'Namaz ki 6 sharait aur 7 faraiz'
+    ]
+  }
 ];
 
 const QUICK_MISTAKE_TAGS = ['Makharij', 'Hije', 'Harakaat', 'Tajweed', 'Fluency', 'Perfect'];
 
 let activeMarkRows = [];
-let showTeacherGuides = true;
+let showQuestionPickers = true;
 let currentPreviewMarkId = null;
 
 function getGradeInfo(pct) {
@@ -105,47 +291,66 @@ function renderActiveMarkRows() {
   }
 
   empty.classList.add('hidden');
-  container.innerHTML = activeMarkRows.map((row, idx) => `
-    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2" data-row-idx="${idx}">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-        <div class="md:col-span-5">
-          <input type="text" data-field="topic" value="${escapeHtml(row.topic)}" placeholder="Sabaq / Topic Name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800" />
-        </div>
-        <div class="grid grid-cols-2 gap-2 md:col-span-3">
-          <div>
-            <input type="number" min="1" max="100" data-field="total" value="${row.total}" placeholder="Total" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-center" title="Total Marks" />
+  container.innerHTML = activeMarkRows.map((row, idx) => {
+    const qList = Array.isArray(row.questions) ? row.questions : [];
+    const asked = Array.isArray(row.askedQuestions) ? row.askedQuestions : [];
+    return `
+      <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5" data-row-idx="${idx}">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+          <div class="md:col-span-5">
+            <input type="text" data-field="topic" value="${escapeHtml(row.topic)}" placeholder="Sabaq / Topic Name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800" />
           </div>
-          <div>
-            <input type="number" min="0" max="${row.total || 100}" data-field="obtained" value="${row.obtained}" placeholder="Obtained" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-indigo-700 text-center" title="Obtained Marks" />
+          <div class="grid grid-cols-2 gap-2 md:col-span-3">
+            <div>
+              <input type="number" min="1" max="100" data-field="total" value="${row.total}" placeholder="Total" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-center" title="Total Marks" />
+            </div>
+            <div>
+              <input type="number" min="0" max="${row.total || 100}" data-field="obtained" value="${row.obtained}" placeholder="Obtained" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-indigo-700 text-center" title="Obtained Marks" />
+            </div>
+          </div>
+          <div class="md:col-span-3">
+            <input type="text" data-field="note" value="${escapeHtml(row.note || '')}" placeholder="Ghalti / Weakness note..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-700" />
+          </div>
+          <div class="md:col-span-1 flex justify-end">
+            <button type="button" data-remove-row="${idx}" class="px-2 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100">✕</button>
           </div>
         </div>
-        <div class="md:col-span-3">
-          <input type="text" data-field="note" value="${escapeHtml(row.note || '')}" placeholder="Ghalti / Weakness note..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-700" />
-        </div>
-        <div class="md:col-span-1 flex justify-end">
-          <button type="button" data-remove-row="${idx}" class="px-2 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100">✕</button>
-        </div>
-      </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap gap-1">
+        <!-- Quick Mistake Tags -->
+        <div class="flex flex-wrap items-center gap-1">
+          <span class="text-[11px] font-bold text-slate-500 mr-1">Ghalti:</span>
           ${QUICK_MISTAKE_TAGS.map(tag => `
             <button type="button" data-tag-row="${idx}" data-tag-val="${tag}" class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${
               (row.note || '').includes(tag)
-                ? 'bg-indigo-600 text-white border-indigo-600'
+                ? 'bg-rose-600 text-white border-rose-600'
                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
             }">${tag}</button>
           `).join('')}
         </div>
-      </div>
 
-      ${showTeacherGuides && row.guide ? `
-        <div class="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200/80 rounded-lg px-2.5 py-1.5">
-          <strong>Teacher Guide (Sirf aap ke liye):</strong> ${escapeHtml(row.guide)}
-        </div>
-      ` : ''}
-    </div>
-  `).join('');
+        <!-- Selectable Questions / Kalmas Pills -->
+        ${showQuestionPickers && qList.length > 0 ? `
+          <div class="bg-emerald-50/80 border border-emerald-200/80 rounded-lg p-2 space-y-1.5">
+            <div class="text-[11px] font-bold text-emerald-900">
+              Pooche Gaye Sawalat / Kalmas Select Karein (${asked.length} selected):
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${qList.map((qText, qIdx) => {
+                const isSelected = asked.includes(qText);
+                return `
+                  <button type="button" data-q-row="${idx}" data-q-idx="${qIdx}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border text-left transition ${
+                    isSelected
+                      ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                      : 'bg-white text-emerald-950 border-emerald-200 hover:bg-emerald-100'
+                  }">${isSelected ? '✓ ' : '+ '}${escapeHtml(qText)}</button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
 
   updateLiveMarkTotals();
 }
@@ -183,7 +388,15 @@ function applySyllabusPreset(preset) {
 
   activeMarkRows = ids.map(id => {
     const item = MADANI_QAIDA_SYLLABUS.find(x => x.id === id);
-    return { syllabusId: item.id, topic: item.title, guide: item.guide, total: 0, obtained: '', note: '' };
+    return {
+      syllabusId: item.id,
+      topic: item.title,
+      questions: item.questions || [],
+      askedQuestions: [],
+      total: 0,
+      obtained: '',
+      note: ''
+    };
   });
 
   const titleEl = document.getElementById('markTestTitle');
@@ -191,7 +404,8 @@ function applySyllabusPreset(preset) {
   autoSplit100();
 }
 
-function buildResultCardHtml(m) {
+// CLEAN RESULT CARD (FOR PARENTS) vs FULL RECORD (WITH ASKED QUESTIONS)
+function buildResultCardHtml(m, includeQuestions = false) {
   const stu = (state.students || []).find(s => s.id === m.studentId);
   const stuName = stu ? `${stu.name} (${stu.rollNo})` : 'Student';
   const pct = m.total > 0 ? Math.round((m.obtained / m.total) * 100) : 0;
@@ -199,14 +413,14 @@ function buildResultCardHtml(m) {
   const dateStr = m.date || new Date().toISOString().slice(0, 10);
   const rows = Array.isArray(m.breakdown) && m.breakdown.length > 0
     ? m.breakdown
-    : [{ topic: m.subject || m.testTitle, total: m.total, obtained: m.obtained, note: m.overallNote || '-' }];
+    : [{ topic: m.subject || m.testTitle, total: m.total, obtained: m.obtained, note: m.overallNote || '-', askedQuestions: [] }];
 
   return `
     <div style="background:#FAF7F0; border:2px solid #C59638; border-radius:16px; overflow:hidden; font-family:system-ui,-apple-system,sans-serif; color:#1E293B;">
       <div style="background:linear-gradient(90deg,#063322,#0A4D33); color:#FFFFFF; padding:18px 22px; border-bottom:3px solid #C59638; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
           <div style="font-size:18px; font-weight:800; letter-spacing:-0.2px;">Raza Tutors — Online Quran Academy</div>
-          <div style="font-size:11px; color:#E6CFA0; margin-top:2px;">Official Test Evaluation &amp; Progress Report</div>
+          <div style="font-size:11px; color:#E6CFA0; margin-top:2px;">${includeQuestions ? 'Full Test Record (Asked Questions &amp; Mistakes Log)' : 'Official Test Evaluation &amp; Progress Report'}</div>
         </div>
         <div style="text-align:right; font-size:11px; color:#E6CFA0;">
           <div><strong>WhatsApp:</strong> +92 334 7733821</div>
@@ -232,18 +446,28 @@ function buildResultCardHtml(m) {
               <th style="padding:8px 10px; text-align:left;">Sabaq / Topic</th>
               <th style="padding:8px 10px; text-align:center;">Total</th>
               <th style="padding:8px 10px; text-align:center;">Obtained</th>
-              <th style="padding:8px 10px; text-align:left;">Teacher Remarks / Weakness</th>
+              <th style="padding:8px 10px; text-align:left;">Remarks / Mistakes</th>
             </tr>
           </thead>
           <tbody>
-            ${rows.map((r, i) => `
-              <tr style="background:${i % 2 === 0 ? '#FFFDF8' : '#FAF7F0'}; border-bottom:1px solid #E2E8F0;">
-                <td style="padding:8px 10px; font-weight:600; color:#0F172A;">${escapeHtml(r.topic)}</td>
-                <td style="padding:8px 10px; text-align:center; color:#475569;">${r.total}</td>
-                <td style="padding:8px 10px; text-align:center; font-weight:800; color:#0A4D33;">${r.obtained}</td>
-                <td style="padding:8px 10px; color:#334155;">${escapeHtml(r.note || 'Good')}</td>
-              </tr>
-            `).join('')}
+            ${rows.map((r, i) => {
+              const asked = Array.isArray(r.askedQuestions) ? r.askedQuestions : [];
+              return `
+                <tr style="background:${i % 2 === 0 ? '#FFFDF8' : '#FAF7F0'}; border-bottom:1px solid #E2E8F0;">
+                  <td style="padding:8px 10px; font-weight:600; color:#0F172A; vertical-align:top;">
+                    <div>${escapeHtml(r.topic)}</div>
+                    ${includeQuestions && asked.length > 0 ? `
+                      <div style="margin-top:5px; font-size:11px; font-weight:500; color:#0A4D33; background:#ECFDF5; border:1px solid #A7F3D0; border-radius:6px; padding:4px 7px;">
+                        <strong>Pooche Gaye Sawalat:</strong> ${asked.map(q => escapeHtml(q)).join(' • ')}
+                      </div>
+                    ` : ''}
+                  </td>
+                  <td style="padding:8px 10px; text-align:center; color:#475569; vertical-align:top;">${r.total}</td>
+                  <td style="padding:8px 10px; text-align:center; font-weight:800; color:#0A4D33; vertical-align:top;">${r.obtained}</td>
+                  <td style="padding:8px 10px; color:#334155; vertical-align:top;">${escapeHtml(r.note || 'Good')}</td>
+                </tr>
+              `;
+            }).join('')}
           </tbody>
         </table>
 
@@ -268,11 +492,17 @@ function buildResultCardHtml(m) {
   `;
 }
 
-function openResultCardModal(markId) {
+function openResultCardModal(markId, includeQuestions = false) {
   const m = (state.marks || []).find(x => x.id === markId);
   if (!m) return;
   currentPreviewMarkId = markId;
-  document.getElementById('resultCardBody').innerHTML = buildResultCardHtml(m);
+  const heading = document.querySelector('#resultCardModal h3');
+  if (heading) {
+    heading.textContent = includeQuestions
+      ? 'Full Test Record (Questions & Mistakes)'
+      : 'Official Test Result Card';
+  }
+  document.getElementById('resultCardBody').innerHTML = buildResultCardHtml(m, includeQuestions);
   document.getElementById('resultCardModal').classList.remove('hidden');
 }
 
@@ -345,6 +575,7 @@ function renderMarksSection() {
         <td class="py-3 px-4 text-right font-bold text-slate-900">${m.obtained} / ${m.total}</td>
         <td class="py-3 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${g.cls}">${g.grade} (${pct}%)</span></td>
         <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+          <button type="button" data-action="view-record" data-id="${escapeHtml(m.id)}" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Full Record</button>
           <button type="button" data-action="view-card" data-id="${escapeHtml(m.id)}" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Result Card</button>
           <button type="button" data-action="wa-card" data-id="${escapeHtml(m.id)}" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-green-50 text-green-700 hover:bg-green-100">WhatsApp</button>
           <button type="button" data-action="delete-mark" data-id="${escapeHtml(m.id)}" class="px-2.5 py-1 rounded-md text-xs bg-rose-50 text-rose-700 hover:bg-rose-100">Delete</button>
@@ -354,7 +585,7 @@ function renderMarksSection() {
   }).join('');
 }
 
-// Preset & Topic Pill Listeners
+// Preset, Topic, Mistake Tag & Question Pill Listeners
 document.getElementById('viewMarks').addEventListener('click', (e) => {
   const presetBtn = e.target.closest('button[data-preset]');
   if (presetBtn) return applySyllabusPreset(presetBtn.getAttribute('data-preset'));
@@ -367,7 +598,17 @@ document.getElementById('viewMarks').addEventListener('click', (e) => {
       activeMarkRows.splice(existingIdx, 1);
     } else {
       const item = MADANI_QAIDA_SYLLABUS.find(x => x.id === id);
-      if (item) activeMarkRows.push({ syllabusId: item.id, topic: item.title, guide: item.guide, total: 10, obtained: '', note: '' });
+      if (item) {
+        activeMarkRows.push({
+          syllabusId: item.id,
+          topic: item.title,
+          questions: item.questions || [],
+          askedQuestions: [],
+          total: 10,
+          obtained: '',
+          note: ''
+        });
+      }
     }
     return renderActiveMarkRows();
   }
@@ -395,6 +636,21 @@ document.getElementById('viewMarks').addEventListener('click', (e) => {
     }
     return renderActiveMarkRows();
   }
+
+  const qBtn = e.target.closest('button[data-q-row]');
+  if (qBtn) {
+    const rowIdx = Number(qBtn.getAttribute('data-q-row'));
+    const qIdx = Number(qBtn.getAttribute('data-q-idx'));
+    const row = activeMarkRows[rowIdx];
+    if (!row || !Array.isArray(row.questions)) return;
+    const qText = row.questions[qIdx];
+    if (!qText) return;
+    if (!Array.isArray(row.askedQuestions)) row.askedQuestions = [];
+    const pos = row.askedQuestions.indexOf(qText);
+    if (pos >= 0) row.askedQuestions.splice(pos, 1);
+    else row.askedQuestions.push(qText);
+    return renderActiveMarkRows();
+  }
 });
 
 document.getElementById('markRowsContainer').addEventListener('input', (e) => {
@@ -410,7 +666,15 @@ document.getElementById('markRowsContainer').addEventListener('input', (e) => {
 });
 
 document.getElementById('btnAddCustomTopic').addEventListener('click', () => {
-  activeMarkRows.push({ syllabusId: 'custom_' + Date.now(), topic: '', guide: '', total: 10, obtained: '', note: '' });
+  activeMarkRows.push({
+    syllabusId: 'custom_' + Date.now(),
+    topic: '',
+    questions: [],
+    askedQuestions: [],
+    total: 10,
+    obtained: '',
+    note: ''
+  });
   renderActiveMarkRows();
 });
 
@@ -422,7 +686,7 @@ document.getElementById('btnClearTopics').addEventListener('click', () => {
 document.getElementById('btnAutoSplit100').addEventListener('click', autoSplit100);
 
 document.getElementById('btnToggleGuides').addEventListener('click', () => {
-  showTeacherGuides = !showTeacherGuides;
+  showQuestionPickers = !showQuestionPickers;
   renderActiveMarkRows();
 });
 
@@ -467,7 +731,8 @@ document.getElementById('btnAddMarkRecord').addEventListener('click', async () =
       topic: r.topic.trim(),
       total: Number(r.total),
       obtained: Number(r.obtained),
-      note: (r.note || '').trim()
+      note: (r.note || '').trim(),
+      askedQuestions: Array.isArray(r.askedQuestions) ? [...r.askedQuestions] : []
     }))
   };
 
@@ -477,18 +742,19 @@ document.getElementById('btnAddMarkRecord').addEventListener('click', async () =
   activeMarkRows = [];
   await saveState();
   renderMarksSection();
-  openResultCardModal(newRecord.id);
-  showToast('100-Marks Test saved! Result Card ready.');
+  openResultCardModal(newRecord.id, false);
+  showToast('100-Marks Test & Questions saved!');
 });
 
-// Table Actions (Result Card, WhatsApp, Delete)
+// Table Actions (Full Record, Result Card, WhatsApp, Delete)
 document.getElementById('marksTableBody').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
   const action = btn.getAttribute('data-action');
   const id = btn.getAttribute('data-id');
 
-  if (action === 'view-card') return openResultCardModal(id);
+  if (action === 'view-record') return openResultCardModal(id, true);
+  if (action === 'view-card') return openResultCardModal(id, false);
   if (action === 'wa-card') return sendResultToWhatsApp(id);
 
   if (action === 'delete-mark') {
