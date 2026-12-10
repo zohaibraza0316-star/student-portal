@@ -73,7 +73,7 @@ mountView(`
         </div>
       </div>
 
-      <!-- Save Bar (2 Separate Buttons with Inline Colors) -->
+      <!-- Save Bar -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
         <p id="markValidationHint" class="text-xs font-medium text-slate-500">Grand Total exact 100 hona zaroori hai.</p>
         <div class="flex flex-wrap items-center gap-2">
@@ -107,20 +107,22 @@ mountView(`
       <div id="marksEmptyState" class="hidden py-10 text-center text-slate-500 text-sm">No test results added yet.</div>
     </div>
 
-    <!-- Result Card / Full Record Modal -->
-    <div id="resultCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200">
-          <h3 class="text-sm font-bold text-slate-800">Test Result Card</h3>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btnDownloadResultPng" style="background:#C59638;color:#063322;" class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer">Download HD PNG</button>
-            <button type="button" id="btnCopyResultText" style="background:#4f46e5;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Copy Text</button>
-            <button type="button" id="btnWhatsappResultCard" style="background:#16a34a;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Send WhatsApp</button>
-            <button type="button" id="btnPrintResultCard" style="background:#047857;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Print / Save PDF</button>
-            <button type="button" id="btnCloseResultCard" style="background:#e2e8f0;color:#334155;" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Close</button>
+    <!-- Result Card / Full Record Modal (100% Inline Layout — Always Fits Screen) -->
+    <div id="resultCardModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.72); align-items:center; justify-content:center; padding:12px; box-sizing:border-box;">
+      <div style="background:#ffffff; border-radius:16px; width:100%; max-width:740px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 50px rgba(0,0,0,0.35); border:1px solid #cbd5e1;">
+        <!-- Sticky Top Action Bar -->
+        <div style="flex-shrink:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+          <h3 style="margin:0; font-size:13.5px; font-weight:800; color:#0f172a;">Test Result Card</h3>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <button type="button" id="btnDownloadResultPng" style="background:#C59638; color:#063322; border:none; padding:6px 10px; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;">Download HD PNG</button>
+            <button type="button" id="btnCopyResultText" style="background:#4f46e5; color:#ffffff; border:none; padding:6px 10px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">Copy Text</button>
+            <button type="button" id="btnWhatsappResultCard" style="background:#16a34a; color:#ffffff; border:none; padding:6px 10px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">WhatsApp</button>
+            <button type="button" id="btnPrintResultCard" style="background:#047857; color:#ffffff; border:none; padding:6px 10px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">Print / PDF</button>
+            <button type="button" id="btnCloseResultCard" style="background:#e2e8f0; color:#1e293b; border:none; padding:6px 10px; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;">Close ✕</button>
           </div>
         </div>
-        <div id="resultCardBody" class="p-5 max-h-[78vh] overflow-y-auto bg-slate-100"></div>
+        <!-- Scrollable Card Stage -->
+        <div id="resultCardBody" style="flex:1; min-height:0; overflow-y:auto; overflow-x:auto; padding:14px; background:#e2e8f0;"></div>
       </div>
     </div>
   </section>
