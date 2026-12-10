@@ -14,10 +14,19 @@ mountView(`
       </div>
 
       <!-- Student & Test Info -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div>
           <label for="markStudentSelect" class="block text-xs font-medium text-slate-600">Select Student</label>
           <select id="markStudentSelect" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label for="markTestType" class="block text-xs font-medium text-slate-600">Test Type</label>
+          <select id="markTestType" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white font-semibold text-slate-800">
+            <option value="Weekly Test">Weekly Test</option>
+            <option value="Monthly Test">Monthly Test</option>
+            <option value="Revision Test">Revision Test</option>
+            <option value="Final Test">Final Test</option>
+          </select>
         </div>
         <div>
           <label for="markTestTitle" class="block text-xs font-medium text-slate-600">Test Title</label>
@@ -28,7 +37,7 @@ mountView(`
           <input id="markTestDate" type="date" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </div>
         <div>
-          <label for="markOverallNote" class="block text-xs font-medium text-slate-600">Overall Teacher Note (Result Card)</label>
+          <label for="markOverallNote" class="block text-xs font-medium text-slate-600">Overall Teacher Note</label>
           <input id="markOverallNote" type="text" placeholder="Makharij aur hije par mazeed mehnat karein" class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </div>
       </div>
@@ -102,7 +111,7 @@ mountView(`
     <div id="resultCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200">
-          <h3 class="text-sm font-bold text-slate-800">Official Test Result Card</h3>
+          <h3 class="text-sm font-bold text-slate-800">Test Result Card</h3>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btnDownloadResultPng" style="background:#C59638;color:#063322;" class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer">Download HD PNG</button>
             <button type="button" id="btnCopyResultText" style="background:#4f46e5;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Copy Text</button>
