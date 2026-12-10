@@ -237,20 +237,37 @@ function getGradeInfo(pct) {
   return { grade: 'D', label: 'Needs Practice', cls: 'bg-rose-50 text-rose-700' };
 }
 
-function ensureHtmlToImageLoaded() {
-  if (typeof window.htmlToImage !== 'undefined') return Promise.resolve(window.htmlToImage);
+function getMonthYearFromDate(dateStr) {
+  const months = [
+    'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+    'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+  ];
+  const parts = String(dateStr || '').split('-');
+  if (parts.length === 3) {
+    const year = parts[0];
+    const mIdx = Number(parts[1]) - 1;
+    if (year && mIdx >= 0 && mIdx < 12) {
+      return { month: months[mIdx], year };
+    }
+  }
+  const now = new Date();
+  return { month: months[now.getMonth()], year: String(now.getFullYear()) };
+}
+
+function ensureHtml2CanvasLoaded() {
+  if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
   return new Promise((resolve, reject) => {
-    const existing = document.getElementById('rqaHtmlToImageLib');
+    const existing = document.getElementById('rqaHtml2CanvasLib');
     if (existing) {
-      existing.addEventListener('load', () => resolve(window.htmlToImage));
+      existing.addEventListener('load', () => resolve(window.html2canvas));
       existing.addEventListener('error', reject);
       return;
     }
     const script = document.createElement('script');
-    script.id = 'rqaHtmlToImageLib';
-    script.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
-    script.onload = () => resolve(window.htmlToImage);
-    script.onerror = () => reject(new Error('PNG library load nahi ho saki.'));
+    script.id = 'rqaHtml2CanvasLib';
+    script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    script.onload = () => resolve(window.html2canvas);
+    script.onerror = () => reject(new Error('html2canvas load nahi ho saka.'));
     document.head.appendChild(script);
   });
 }
@@ -325,7 +342,6 @@ function renderActiveMarkRows() {
 
     return `
       <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2" data-row-idx="${idx}">
-        <!-- Line 1: Chapter, Marks & +Q / Remove -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
           <div class="md:col-span-6">
             <input type="text" data-field="topic" value="${escapeHtml(row.topic)}" placeholder="Sabaq / Chapter Name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800" />
@@ -340,7 +356,6 @@ function renderActiveMarkRows() {
           </div>
         </div>
 
-        <!-- Line 2: Sawal / Kalma Category Dropdown + Input Line -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
           ${qList.length > 0 ? `
             <div class="md:col-span-5">
@@ -355,7 +370,6 @@ function renderActiveMarkRows() {
           </div>
         </div>
 
-        <!-- Line 3: Ghalti Tags + Input Line -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
           <div class="md:col-span-7 flex flex-wrap items-center gap-1">
             <span class="text-[11px] font-bold text-slate-500 mr-1">Ghalti:</span>
@@ -428,108 +442,127 @@ function applySyllabusPreset(preset) {
   autoSplit100();
 }
 
-// LUXURY ROYAL RESULT CARD & FULL RECORD INVOICE
-function buildResultCardHtml(m, includeQuestions = false) {
+// LUXURY ROYAL RESULT CARD (PERCENTAGE ONLY) vs FULL RECORD (QUESTIONS + MISTAKES)
+function buildResultCardHtml(m, isFullRecord = false) {
   const stu = (state.students || []).find(s => s.id === m.studentId);
   const stuName = stu ? stu.name : 'Student';
   const stuRoll = stu && stu.rollNo ? stu.rollNo : 'N/A';
   const pct = m.total > 0 ? Math.round((m.obtained / m.total) * 100) : 0;
   const g = getGradeInfo(pct);
   const dateStr = m.date || new Date().toISOString().slice(0, 10);
+  const { month, year } = getMonthYearFromDate(dateStr);
+  const testType = (m.testType || 'Weekly Test').toUpperCase();
+
   const rows = Array.isArray(m.breakdown) && m.breakdown.length > 0
     ? m.breakdown
     : [{ topic: m.subject || m.testTitle, total: m.total, obtained: m.obtained, note: m.overallNote || '-', question: '' }];
 
-  const reportBadge = includeQuestions
-    ? 'FULL TEST RECORD • EVALUATION INVOICE'
-    : 'OFFICIAL TEST RESULT CARD';
+  const reportBadge = isFullRecord
+    ? `${escapeHtml(testType)} • FULL RECORD INVOICE`
+    : `${escapeHtml(testType)} • RESULT CARD`;
 
   return `
-    <div id="luxuryResultCardCapture" style="width:100%; max-width:680px; margin:0 auto; background:#FAF7F0; padding:10px; border-radius:20px; font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif; color:#1E293B; box-sizing:border-box;">
-      <!-- Outer Royal Gold Ornamental Frame -->
-      <div style="border:2.5px solid #C59638; border-radius:16px; padding:5px; background:#FAF7F0;">
-        <!-- Inner Fine Gold Frame -->
-        <div style="border:1px solid rgba(197,150,56,0.55); border-radius:12px; overflow:hidden; background:#FAF7F0;">
+    <div id="luxuryResultCardCapture" style="width:100%; max-width:680px; margin:0 auto; background:#FAF7F0; padding:8px; border-radius:18px; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; color:#1E293B; box-sizing:border-box;">
+      <div style="border:2.5px solid #C59638; border-radius:14px; padding:4px; background:#FAF7F0;">
+        <div style="border:1px solid rgba(197,150,56,0.55); border-radius:10px; overflow:hidden; background:#FAF7F0;">
 
-          <!-- Centered Luxury Royal Header -->
-          <div style="background:linear-gradient(135deg,#052B1D 0%,#0A4D33 50%,#052B1D 100%); color:#FFFFFF; padding:22px 24px 18px; text-align:center; border-bottom:3px solid #C59638;">
-            <div style="width:52px; height:52px; margin:0 auto 10px; border-radius:14px; background:linear-gradient(135deg,rgba(230,207,160,0.2),rgba(197,150,56,0.12)); border:2px solid #C59638; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; letter-spacing:1.2px; color:#F3D89B;">
+          <!-- Centered Luxury Royal Header with Corner Month & Year Tags -->
+          <div style="background:linear-gradient(135deg,#052B1D 0%,#0A4D33 50%,#052B1D 100%); color:#FFFFFF; padding:12px 18px 14px; text-align:center; border-bottom:3px solid #C59638;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+              <span style="display:inline-block; background:rgba(197,150,56,0.18); border:1px solid rgba(197,150,56,0.7); color:#F3D89B; font-size:9.5px; font-weight:800; letter-spacing:1.2px; padding:2px 10px; border-radius:999px;">
+                ${escapeHtml(month)}
+              </span>
+              <span style="display:inline-block; background:rgba(197,150,56,0.18); border:1px solid rgba(197,150,56,0.7); color:#F3D89B; font-size:9.5px; font-weight:800; letter-spacing:1.2px; padding:2px 10px; border-radius:999px;">
+                ${escapeHtml(year)}
+              </span>
+            </div>
+
+            <div style="width:44px; height:44px; margin:0 auto 7px; border-radius:12px; background:rgba(197,150,56,0.16); border:2px solid #C59638; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; letter-spacing:1px; color:#F3D89B;">
               RQA
             </div>
-            <div style="font-size:21px; font-weight:800; letter-spacing:0.2px; color:#FFFFFF; line-height:1.2;">
+            <div style="font-size:19px; font-weight:800; letter-spacing:0.2px; color:#FFFFFF; line-height:1.2;">
               Raza Tutors — Online Quran Academy
             </div>
-            <div style="font-size:11px; color:#E6CFA0; letter-spacing:1.6px; text-transform:uppercase; margin-top:4px;">
+            <div style="font-size:10px; color:#E6CFA0; letter-spacing:1.5px; text-transform:uppercase; margin-top:3px;">
               Learn • Recite • Grow
             </div>
 
-            <!-- Ornamental Gold Divider -->
-            <div style="display:flex; align-items:center; justify-content:center; gap:8px; max-width:220px; margin:11px auto 10px;">
-              <span style="flex:1; height:1px; background:linear-gradient(90deg,transparent,#C59638);"></span>
-              <span style="width:7px; height:7px; background:#E6CFA0; transform:rotate(45deg); display:inline-block;"></span>
-              <span style="flex:1; height:1px; background:linear-gradient(90deg,#C59638,transparent);"></span>
+            <div style="display:flex; align-items:center; justify-content:center; gap:8px; max-width:200px; margin:8px auto 7px;">
+              <span style="flex:1; height:1px; background:#C59638; opacity:0.6;"></span>
+              <span style="width:6px; height:6px; background:#E6CFA0; transform:rotate(45deg); display:inline-block;"></span>
+              <span style="flex:1; height:1px; background:#C59638; opacity:0.6;"></span>
             </div>
 
-            <div style="display:inline-block; background:rgba(197,150,56,0.18); border:1px solid #C59638; color:#FDE68A; font-size:10px; font-weight:800; letter-spacing:1.4px; padding:4px 14px; border-radius:999px;">
+            <div style="display:inline-block; background:rgba(197,150,56,0.22); border:1px solid #C59638; color:#FDE68A; font-size:10px; font-weight:800; letter-spacing:1.2px; padding:3px 14px; border-radius:999px;">
               ${reportBadge}
             </div>
           </div>
 
-          <!-- Main Body -->
-          <div style="padding:20px 22px 18px;">
+          <!-- Body -->
+          <div style="padding:14px 18px 14px;">
 
-            <!-- Clean Aligned 2x2 Student Info Grid -->
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
-              <div style="background:#FFFDF8; border:1px solid rgba(197,150,56,0.38); border-radius:10px; padding:10px 13px;">
-                <div style="font-size:9.5px; text-transform:uppercase; letter-spacing:0.8px; color:#64748B; font-weight:700;">Student Name</div>
-                <div style="font-size:14.5px; font-weight:800; color:#0A4D33; margin-top:2px;">${escapeHtml(stuName)}</div>
+            <!-- 2x2 Student Info Grid -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+              <div style="background:#FFFDF8; border:1px solid rgba(197,150,56,0.4); border-radius:9px; padding:8px 11px;">
+                <div style="font-size:9px; text-transform:uppercase; letter-spacing:0.7px; color:#64748B; font-weight:700;">Student Name</div>
+                <div style="font-size:13.5px; font-weight:800; color:#0A4D33; margin-top:2px;">${escapeHtml(stuName)}</div>
               </div>
-              <div style="background:#FFFDF8; border:1px solid rgba(197,150,56,0.38); border-radius:10px; padding:10px 13px;">
-                <div style="font-size:9.5px; text-transform:uppercase; letter-spacing:0.8px; color:#64748B; font-weight:700;">Roll Number</div>
-                <div style="font-size:14.5px; font-weight:800; color:#0A4D33; margin-top:2px;">${escapeHtml(stuRoll)}</div>
+              <div style="background:#FFFDF8; border:1px solid rgba(197,150,56,0.4); border-radius:9px; padding:8px 11px;">
+                <div style="font-size:9px; text-transform:uppercase; letter-spacing:0.7px; color:#64748B; font-weight:700;">Roll Number</div>
+                <div style="font-size:13.5px; font-weight:800; color:#0A4D33; margin-top:2px;">${escapeHtml(stuRoll)}</div>
               </div>
-              <div style="background:#FFFDF8; border:1px solid rgba(197,150,56,0.38); border-radius:10px; padding:10px 13px;">
-                <div style="font-size:9.5px; text-transform:uppercase; letter-spacing:0.8px; color:#64748B; font-weight:700;">Test / Evaluation</div>
-                <div style="font-size:13.5px; font-weight:700; color:#0F172A; margin-top:2px;">${escapeHtml(m.testTitle)}</div>
+              <div style="background:#FFFDF8; border:1px solid rgba(197,150,56,0.4); border-radius:9px; padding:8px 11px;">
+                <div style="font-size:9px; text-transform:uppercase; letter-spacing:0.7px; color:#64748B; font-weight:700;">Test / Evaluation</div>
+                <div style="font-size:12.5px; font-weight:700; color:#0F172A; margin-top:2px;">${escapeHtml(m.testTitle)}</div>
               </div>
-              <div style="background:#FFFDF8; border:1px solid rgba(197,150,56,0.38); border-radius:10px; padding:10px 13px;">
-                <div style="font-size:9.5px; text-transform:uppercase; letter-spacing:0.8px; color:#64748B; font-weight:700;">Test Date</div>
-                <div style="font-size:13.5px; font-weight:700; color:#0F172A; margin-top:2px;">${escapeHtml(dateStr)}</div>
+              <div style="background:#FFFDF8; border:1px solid rgba(197,150,56,0.4); border-radius:9px; padding:8px 11px;">
+                <div style="font-size:9px; text-transform:uppercase; letter-spacing:0.7px; color:#64748B; font-weight:700;">Test Date</div>
+                <div style="font-size:12.5px; font-weight:700; color:#0F172A; margin-top:2px;">${escapeHtml(dateStr)}</div>
               </div>
             </div>
 
-            <!-- Crisp Marks Breakdown Table -->
-            <div style="border:1px solid rgba(10,77,51,0.2); border-radius:12px; overflow:hidden; background:#FFFDF8;">
-              <table style="width:100%; border-collapse:collapse; font-size:12px;">
+            <!-- Marks Table: Clean Percentage on Result Card | Questions + Mistakes on Full Record -->
+            <div style="border:1px solid rgba(10,77,51,0.22); border-radius:10px; overflow:hidden; background:#FFFDF8;">
+              <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
                 <thead>
                   <tr style="background:#0A4D33; color:#FFFDF8;">
-                    <th style="padding:10px 12px; text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px;">Sabaq / Topic</th>
-                    <th style="padding:10px 8px; text-align:center; font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; width:62px;">Total</th>
-                    <th style="padding:10px 8px; text-align:center; font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; width:78px;">Marks</th>
-                    <th style="padding:10px 12px; text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px;">Teacher Remarks</th>
+                    <th style="padding:8px 10px; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:0.5px;">Sabaq / Topic</th>
+                    <th style="padding:8px 6px; text-align:center; font-size:10px; text-transform:uppercase; letter-spacing:0.5px; width:54px;">Total</th>
+                    <th style="padding:8px 6px; text-align:center; font-size:10px; text-transform:uppercase; letter-spacing:0.5px; width:68px;">Obtained</th>
+                    <th style="padding:8px 10px; text-align:${isFullRecord ? 'left' : 'center'}; font-size:10px; text-transform:uppercase; letter-spacing:0.5px; ${isFullRecord ? '' : 'width:86px;'}">
+                      ${isFullRecord ? 'Mistakes / Remarks' : 'Percentage'}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   ${rows.map((r, i) => {
                     const qStr = r.question || (Array.isArray(r.askedQuestions) ? r.askedQuestions.join(' • ') : '');
+                    const rowPct = r.total > 0 ? Math.round((r.obtained / r.total) * 100) : 0;
+                    const pctBg = rowPct >= 80 ? '#ECFDF5' : (rowPct >= 60 ? '#FFFBEB' : '#FFF1F2');
+                    const pctCol = rowPct >= 80 ? '#065F46' : (rowPct >= 60 ? '#92400E' : '#9F1239');
+                    const pctBdr = rowPct >= 80 ? '#A7F3D0' : (rowPct >= 60 ? '#FDE68A' : '#FECDD3');
                     const rowBg = i % 2 === 0 ? '#FFFDF8' : '#F7F2E6';
                     return `
                       <tr style="background:${rowBg}; border-bottom:1px solid rgba(197,150,56,0.22);">
-                        <td style="padding:9px 12px; font-weight:700; color:#0F172A; vertical-align:middle;">
+                        <td style="padding:6.5px 10px; font-weight:700; color:#0F172A; vertical-align:middle;">
                           <div>${escapeHtml(r.topic)}</div>
-                          ${includeQuestions && qStr ? `
-                            <div style="margin-top:5px; font-size:11px; font-weight:600; color:#0A4D33; background:#ECFDF5; border:1px solid #A7F3D0; border-radius:6px; padding:4px 8px;">
+                          ${isFullRecord && qStr ? `
+                            <div style="margin-top:4px; font-size:10.5px; font-weight:600; color:#0A4D33; background:#ECFDF5; border:1px solid #A7F3D0; border-radius:5px; padding:3px 7px;">
                               <strong>Sawal:</strong> ${escapeHtml(qStr)}
                             </div>
                           ` : ''}
                         </td>
-                        <td style="padding:9px 8px; text-align:center; color:#475569; font-weight:600; vertical-align:middle;">${r.total}</td>
-                        <td style="padding:9px 8px; text-align:center; vertical-align:middle;">
-                          <span style="display:inline-block; min-width:34px; padding:3px 9px; border-radius:999px; background:#ECFDF5; border:1px solid #A7F3D0; color:#065F46; font-weight:800; font-size:12px;">
-                            ${r.obtained}
-                          </span>
-                        </td>
-                        <td style="padding:9px 12px; color:#334155; font-size:11.5px; vertical-align:middle;">${escapeHtml(r.note || 'Good')}</td>
+                        <td style="padding:6.5px 6px; text-align:center; color:#475569; font-weight:600; vertical-align:middle;">${r.total}</td>
+                        <td style="padding:6.5px 6px; text-align:center; font-weight:800; color:#0A4D33; vertical-align:middle;">${r.obtained}</td>
+                        ${isFullRecord ? `
+                          <td style="padding:6.5px 10px; color:#334155; font-size:11px; vertical-align:middle;">${escapeHtml(r.note || 'Good')}</td>
+                        ` : `
+                          <td style="padding:6.5px 8px; text-align:center; vertical-align:middle;">
+                            <span style="display:inline-block; min-width:46px; padding:2px 8px; border-radius:999px; background:${pctBg}; border:1px solid ${pctBdr}; color:${pctCol}; font-weight:800; font-size:11px;">
+                              ${rowPct}%
+                            </span>
+                          </td>
+                        `}
                       </tr>
                     `;
                   }).join('')}
@@ -537,47 +570,44 @@ function buildResultCardHtml(m, includeQuestions = false) {
               </table>
             </div>
 
-            <!-- Luxury Score Banner + Circular Gold Grade Seal -->
-            <div style="margin-top:16px; background:linear-gradient(135deg,#063322 0%,#0A4D33 100%); border:1.5px solid #C59638; border-radius:14px; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; color:#FFFFFF;">
+            <!-- Final Score Banner + Circular Gold Grade Seal -->
+            <div style="margin-top:12px; background:linear-gradient(135deg,#063322 0%,#0A4D33 100%); border:1.5px solid #C59638; border-radius:12px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:14px; color:#FFFFFF;">
               <div style="flex:1;">
-                <div style="font-size:10px; text-transform:uppercase; letter-spacing:1.1px; color:#E6CFA0; font-weight:700;">Final Score &amp; Performance</div>
-                <div style="display:flex; align-items:baseline; gap:10px; margin-top:4px;">
-                  <span style="font-size:26px; font-weight:800; color:#FFFFFF; line-height:1;">${m.obtained} / ${m.total}</span>
-                  <span style="font-size:14px; font-weight:800; color:#FDE68A;">(${pct}%)</span>
+                <div style="font-size:9.5px; text-transform:uppercase; letter-spacing:1px; color:#E6CFA0; font-weight:700;">Final Score &amp; Performance</div>
+                <div style="display:flex; align-items:baseline; gap:8px; margin-top:3px;">
+                  <span style="font-size:23px; font-weight:800; color:#FFFFFF; line-height:1;">${m.obtained} / ${m.total}</span>
+                  <span style="font-size:13px; font-weight:800; color:#FDE68A;">(${pct}%)</span>
                 </div>
-                <!-- Progress Bar -->
-                <div style="margin-top:10px; width:100%; height:8px; background:rgba(255,255,255,0.16); border-radius:999px; overflow:hidden; border:1px solid rgba(197,150,56,0.35);">
+                <div style="margin-top:8px; width:100%; height:7px; background:rgba(255,255,255,0.16); border-radius:999px; overflow:hidden; border:1px solid rgba(197,150,56,0.35);">
                   <div style="width:${Math.min(100, Math.max(0, pct))}%; height:100%; background:linear-gradient(90deg,#D9AC4E,#FDE68A); border-radius:999px;"></div>
                 </div>
-                <div style="margin-top:6px; font-size:11px; color:#E6CFA0; font-weight:600;">
+                <div style="margin-top:5px; font-size:10.5px; color:#E6CFA0; font-weight:600;">
                   Standing: <strong style="color:#FFFFFF;">${g.label}</strong>
                 </div>
               </div>
 
-              <!-- Circular Gold Grade Seal -->
-              <div style="flex-shrink:0; width:76px; height:76px; border-radius:50%; background:linear-gradient(135deg,#F7E2AF 0%,#C59638 100%); border:3px solid #FFFDF8; box-shadow:0 4px 14px rgba(0,0,0,0.28); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#063322; text-align:center;">
-                <div style="font-size:8.5px; font-weight:800; letter-spacing:0.9px; text-transform:uppercase; line-height:1;">GRADE</div>
-                <div style="font-size:26px; font-weight:900; line-height:1.1; margin-top:2px;">${g.grade}</div>
+              <div style="flex-shrink:0; width:68px; height:68px; border-radius:50%; background:linear-gradient(135deg,#F7E2AF 0%,#C59638 100%); border:3px solid #FFFDF8; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#063322; text-align:center;">
+                <div style="font-size:8px; font-weight:800; letter-spacing:0.8px; text-transform:uppercase; line-height:1;">GRADE</div>
+                <div style="font-size:23px; font-weight:900; line-height:1.1; margin-top:1px;">${g.grade}</div>
               </div>
             </div>
 
-            <!-- Overall Teacher Remarks -->
             ${m.overallNote ? `
-              <div style="margin-top:14px; padding:11px 14px; background:#FFFDF8; border:1px solid rgba(197,150,56,0.35); border-left:4px solid #C59638; border-radius:10px; font-size:12px; color:#1E293B; line-height:1.5;">
-                <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.7px; color:#0A4D33; margin-bottom:2px;">Teacher's Overall Remarks</div>
+              <div style="margin-top:10px; padding:9px 12px; background:#FFFDF8; border:1px solid rgba(197,150,56,0.35); border-left:4px solid #C59638; border-radius:8px; font-size:11.5px; color:#1E293B; line-height:1.45;">
+                <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.7px; color:#0A4D33; margin-bottom:2px;">Teacher's Overall Remarks</div>
                 <div>${escapeHtml(m.overallNote)}</div>
               </div>
             ` : ''}
 
             <!-- Authority Signature Row -->
-            <div style="margin-top:18px; padding-top:12px; border-top:1px dashed rgba(197,150,56,0.5); display:flex; align-items:flex-end; justify-content:space-between; gap:14px;">
+            <div style="margin-top:12px; padding-top:10px; border-top:1px dashed rgba(197,150,56,0.5); display:flex; align-items:flex-end; justify-content:space-between; gap:12px;">
               <div>
-                <div style="font-size:10px; font-weight:800; color:#0A4D33; text-transform:uppercase; letter-spacing:0.7px;">Verified Evaluation Record</div>
-                <div style="font-size:10.5px; color:#64748B; margin-top:2px;">Issued by Raza Tutors Student Portal</div>
+                <div style="font-size:9.5px; font-weight:800; color:#0A4D33; text-transform:uppercase; letter-spacing:0.6px;">Verified Evaluation Record</div>
+                <div style="font-size:10px; color:#64748B; margin-top:2px;">Issued by Raza Tutors — Online Quran Academy</div>
               </div>
-              <div style="text-align:center; min-width:155px;">
-                <div style="font-family:Georgia,serif; font-style:italic; font-size:15px; font-weight:700; color:#0A4D33; padding-bottom:2px;">Raza Tutors</div>
-                <div style="border-top:1.5px solid #C59638; padding-top:4px; font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.7px; color:#64748B;">
+              <div style="text-align:center; min-width:145px;">
+                <div style="font-family:Georgia,serif; font-style:italic; font-size:14px; font-weight:700; color:#0A4D33; padding-bottom:2px;">Raza Tutors</div>
+                <div style="border-top:1.5px solid #C59638; padding-top:3px; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#64748B;">
                   Teacher / Principal Signature
                 </div>
               </div>
@@ -585,9 +615,9 @@ function buildResultCardHtml(m, includeQuestions = false) {
           </div>
 
           <!-- Bottom Royal Contact Footer -->
-          <div style="background:linear-gradient(90deg,#052B1D 0%,#0A4D33 50%,#052B1D 100%); border-top:2px solid #C59638; padding:10px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; color:#FFFFFF; font-size:11px; font-weight:700;">
+          <div style="background:linear-gradient(90deg,#052B1D 0%,#0A4D33 50%,#052B1D 100%); border-top:2px solid #C59638; padding:8px 18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; color:#FFFFFF; font-size:10.5px; font-weight:700;">
             <span style="color:#E6CFA0;">WhatsApp: <strong style="color:#FFFFFF;">+92 334 7733821</strong></span>
-            <span style="color:#E6CFA0; letter-spacing:0.8px; font-size:10px;">ONLINE QURAN CLASSES • 1-ON-1 TUTORING</span>
+            <span style="color:#E6CFA0; letter-spacing:0.7px; font-size:9.5px;">ONLINE QURAN CLASSES • 1-ON-1 TUTORING</span>
           </div>
 
         </div>
@@ -596,22 +626,28 @@ function buildResultCardHtml(m, includeQuestions = false) {
   `;
 }
 
-function buildResultText(m, includeQuestions = false) {
+function buildResultText(m, isFullRecord = false) {
   const stu = (state.students || []).find(s => s.id === m.studentId);
   const pct = m.total > 0 ? Math.round((m.obtained / m.total) * 100) : 0;
   const g = getGradeInfo(pct);
+  const testType = m.testType || 'Weekly Test';
   const rows = Array.isArray(m.breakdown) && m.breakdown.length > 0 ? m.breakdown : [];
 
   let msg = `*Raza Tutors — Online Quran Academy*\n`;
-  msg += includeQuestions ? `*Full Test Record (Invoice)*\n` : `*Official Test Result Card*\n`;
+  msg += isFullRecord ? `*${testType} — Full Record (Invoice)*\n` : `*${testType} — Result Card*\n`;
   msg += `Student: *${stu ? stu.name : 'Student'}*\n`;
   msg += `Test: ${m.testTitle}\n`;
   msg += `Date: ${m.date || '-'}\n`;
   msg += `------------------\n`;
   rows.forEach(r => {
+    const rowPct = r.total > 0 ? Math.round((r.obtained / r.total) * 100) : 0;
     const qStr = r.question || (Array.isArray(r.askedQuestions) ? r.askedQuestions.join(', ') : '');
-    msg += `• ${r.topic}: *${r.obtained}/${r.total}*${r.note ? ` (${r.note})` : ''}\n`;
-    if (includeQuestions && qStr) msg += `   ↳ Sawal: ${qStr}\n`;
+    if (isFullRecord) {
+      msg += `• ${r.topic}: *${r.obtained}/${r.total}*${r.note ? ` (${r.note})` : ''}\n`;
+      if (qStr) msg += `   ↳ Sawal: ${qStr}\n`;
+    } else {
+      msg += `• ${r.topic}: *${r.obtained}/${r.total}* (${rowPct}%)\n`;
+    }
   });
   msg += `------------------\n`;
   msg += `*Total Marks: ${m.obtained} / ${m.total} (${pct}%)*\n`;
@@ -620,24 +656,43 @@ function buildResultText(m, includeQuestions = false) {
   return msg;
 }
 
-function openResultCardModal(markId, includeQuestions = false) {
+function openResultCardModal(markId, isFullRecord = false) {
   const m = (state.marks || []).find(x => x.id === markId);
   if (!m) return;
   currentPreviewMarkId = markId;
-  currentPreviewIsFull = includeQuestions;
-  const heading = document.querySelector('#resultCardModal h3');
+  currentPreviewIsFull = isFullRecord;
+  const testType = m.testType || 'Weekly Test';
+  const modal = document.getElementById('resultCardModal');
+  const heading = modal ? modal.querySelector('h3') : null;
   if (heading) {
-    heading.textContent = includeQuestions ? 'Full Test Record (Invoice)' : 'Official Test Result Card';
+    heading.textContent = isFullRecord
+      ? `${testType} — Full Record (Invoice)`
+      : `${testType} — Result Card`;
   }
-  document.getElementById('resultCardBody').innerHTML = buildResultCardHtml(m, includeQuestions);
-  document.getElementById('resultCardModal').classList.remove('hidden');
+  const body = document.getElementById('resultCardBody');
+  if (body) {
+    body.innerHTML = buildResultCardHtml(m, isFullRecord);
+    body.scrollTop = 0;
+  }
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
 }
 
-function sendResultToWhatsApp(markId, includeQuestions = false) {
+function closeResultCardModal() {
+  const modal = document.getElementById('resultCardModal');
+  if (modal) {
+    modal.style.display = 'none';
+    modal.classList.add('hidden');
+  }
+}
+
+function sendResultToWhatsApp(markId, isFullRecord = false) {
   const m = (state.marks || []).find(x => x.id === markId);
   if (!m) return;
   const stu = (state.students || []).find(s => s.id === m.studentId);
-  const msg = buildResultText(m, includeQuestions);
+  const msg = buildResultText(m, isFullRecord);
   const phoneDigits = stu && stu.phone ? String(stu.phone).replace(/[^0-9]/g, '') : '';
   const url = phoneDigits
     ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}`
@@ -671,6 +726,7 @@ function renderMarksSection() {
     const stu = (state.students || []).find(s => s.id === m.studentId);
     const pct = m.total > 0 ? Math.round((m.obtained / m.total) * 100) : 0;
     const g = getGradeInfo(pct);
+    const typeTag = m.testType ? `${escapeHtml(m.testType)} • ` : '';
     const topicCount = Array.isArray(m.breakdown) ? `${m.breakdown.length} questions/items` : escapeHtml(m.subject || '-');
     return `
       <tr>
@@ -678,7 +734,7 @@ function renderMarksSection() {
         <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(m.date || '-')}</td>
         <td class="py-3 px-4">
           <div class="font-semibold text-slate-800">${escapeHtml(m.testTitle)}</div>
-          <div class="text-xs text-slate-500">${topicCount}</div>
+          <div class="text-xs text-slate-500">${typeTag}${topicCount}</div>
         </td>
         <td class="py-3 px-4 text-right font-bold text-slate-900">${m.obtained} / ${m.total}</td>
         <td class="py-3 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${g.cls}">${g.grade} (${pct}%)</span></td>
@@ -695,6 +751,8 @@ function renderMarksSection() {
 
 async function handleSaveTest(openAsFullRecord = false) {
   const studentId = document.getElementById('markStudentSelect').value;
+  const testTypeEl = document.getElementById('markTestType');
+  const testType = testTypeEl ? testTypeEl.value : 'Weekly Test';
   const testTitle = document.getElementById('markTestTitle').value.trim();
   const date = document.getElementById('markTestDate').value || new Date().toISOString().slice(0, 10);
   const overallNote = document.getElementById('markOverallNote').value.trim();
@@ -723,6 +781,7 @@ async function handleSaveTest(openAsFullRecord = false) {
   const newRecord = {
     id: 'mk_' + Date.now(),
     studentId,
+    testType,
     testTitle,
     date,
     subject: `${activeMarkRows.length} Questions`,
@@ -748,7 +807,7 @@ async function handleSaveTest(openAsFullRecord = false) {
   showToast(openAsFullRecord ? 'Full Record Invoice saved!' : 'Result Card saved!');
 }
 
-// Click Listeners (Presets, Toggle Chapter Pill, +Q Duplicate, Remove, Mistake Tags)
+// Click Listeners
 document.getElementById('viewMarks').addEventListener('click', (e) => {
   const presetBtn = e.target.closest('button[data-preset]');
   if (presetBtn) return applySyllabusPreset(presetBtn.getAttribute('data-preset'));
@@ -879,11 +938,13 @@ document.getElementById('marksTableBody').addEventListener('click', async (e) =>
   }
 });
 
-// Modal Actions (Download HD PNG, Copy, WhatsApp, Print PDF, Close)
-document.getElementById('btnCloseResultCard').addEventListener('click', () => {
-  document.getElementById('resultCardModal').classList.add('hidden');
+// Modal Actions
+document.getElementById('btnCloseResultCard').addEventListener('click', closeResultCardModal);
+document.getElementById('resultCardModal').addEventListener('click', (e) => {
+  if (e.target.id === 'resultCardModal') closeResultCardModal();
 });
 
+// Crisp Off-Screen HD PNG Export (html2canvas — Never Blank)
 document.getElementById('btnDownloadResultPng').addEventListener('click', async () => {
   const btn = document.getElementById('btnDownloadResultPng');
   const target = document.getElementById('luxuryResultCardCapture');
@@ -893,16 +954,27 @@ document.getElementById('btnDownloadResultPng').addEventListener('click', async 
   btn.textContent = 'Rendering HD...';
   btn.disabled = true;
 
+  const offscreen = document.createElement('div');
+  offscreen.style.cssText = 'position:fixed; left:-9999px; top:0; width:680px; background:#FAF7F0; z-index:-1;';
+  const clone = target.cloneNode(true);
+  clone.style.width = '680px';
+  clone.style.maxWidth = '680px';
+  offscreen.appendChild(clone);
+  document.body.appendChild(offscreen);
+
   try {
-    const lib = await ensureHtmlToImageLoaded();
+    const h2c = await ensureHtml2CanvasLoaded();
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
-    const dataUrl = await lib.toPng(target, {
-      pixelRatio: 2.5,
+    const canvas = await h2c(clone, {
+      scale: 2,
       backgroundColor: '#FAF7F0',
-      cacheBust: true
+      useCORS: true,
+      logging: false,
+      windowWidth: 720
     });
 
+    const dataUrl = canvas.toDataURL('image/png');
     const m = (state.marks || []).find(x => x.id === currentPreviewMarkId);
     const stu = m ? (state.students || []).find(s => s.id === m.studentId) : null;
     const slug = `${stu ? stu.name : 'student'}-${currentPreviewIsFull ? 'full-record' : 'result-card'}`
@@ -914,11 +986,12 @@ document.getElementById('btnDownloadResultPng').addEventListener('click', async 
     link.download = `raza-tutors-${slug || 'result-card'}.png`;
     link.href = dataUrl;
     link.click();
-    showToast('HD PNG Result Card downloaded!');
+    showToast('HD PNG downloaded!');
   } catch (err) {
     console.error(err);
-    showToast('PNG export fail hua — internet check karein ya Print / Save PDF use karein.');
+    showToast('PNG export fail hua — internet check karein ya Print / PDF use karein.');
   } finally {
+    offscreen.remove();
     btn.textContent = origText;
     btn.disabled = false;
   }
@@ -939,10 +1012,28 @@ document.getElementById('btnWhatsappResultCard').addEventListener('click', () =>
   if (currentPreviewMarkId) sendResultToWhatsApp(currentPreviewMarkId, currentPreviewIsFull);
 });
 
+// Single-Page Auto-Fit A4 PDF Print
 document.getElementById('btnPrintResultCard').addEventListener('click', () => {
   const html = document.getElementById('resultCardBody').innerHTML;
-  const w = window.open('', '_blank', 'width=820,height=900');
+  const w = window.open('', '_blank', 'width=820,height=960');
   if (!w) return showToast('Popup blocked! Browser mein popup allow karein.');
-  w.document.write(`<!DOCTYPE html><html><head><title>Result Card</title><style>body{margin:24px;background:#fff;}@media print{body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>${html}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><title>Raza Tutors Result Card</title><style>
+    @page { size: A4 portrait; margin: 6mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 8px; background: #ffffff; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    #luxuryResultCardCapture { page-break-inside: avoid; break-inside: avoid; }
+  </style></head><body>${html}<script>
+    window.onload = function() {
+      var card = document.getElementById('luxuryResultCardCapture');
+      if (card) {
+        var maxH = 1010;
+        var h = card.scrollHeight;
+        if (h > maxH) {
+          card.style.zoom = (maxH / h).toFixed(3);
+        }
+      }
+      setTimeout(function() { window.print(); }, 250);
+    };
+  <\/script></body></html>`);
   w.document.close();
 });
