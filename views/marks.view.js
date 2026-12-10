@@ -38,7 +38,7 @@ mountView(`
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-bold text-slate-700 uppercase">1. Chapter / Kalma Add Karein (Click to Add)</span>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-preset="s1_9_kalma" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Sabaq 1-9 + Kalmas</button>
+            <button type="button" data-preset="s1_9_kalma" style="background:#059669;color:#ffffff;" class="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">Sabaq 1-9 + Kalmas</button>
             <button type="button" data-preset="s1_5" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Sabaq 1-5</button>
             <button type="button" data-preset="s10_15" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Sabaq 10-15</button>
             <button type="button" data-preset="s16_22" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Sabaq 16-22</button>
@@ -53,7 +53,7 @@ mountView(`
       <div class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-bold text-slate-700 uppercase">2. Sawal, Marks &amp; Ghalti Entry</span>
-          <button type="button" id="btnAutoSplit100" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition">
+          <button type="button" id="btnAutoSplit100" style="background:#f59e0b;color:#0f172a;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
             Auto-Split 100 Marks
           </button>
         </div>
@@ -64,14 +64,14 @@ mountView(`
         </div>
       </div>
 
-      <!-- Save Bar (2 Separate Buttons) -->
+      <!-- Save Bar (2 Separate Buttons with Inline Colors) -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
         <p id="markValidationHint" class="text-xs font-medium text-slate-500">Grand Total exact 100 hona zaroori hai.</p>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btnSaveFullRecord" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition">
+          <button id="btnSaveFullRecord" type="button" style="background:#1e293b;color:#ffffff;" class="px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer shadow-xs">
             Save &amp; Full Record (Invoice)
           </button>
-          <button id="btnAddMarkRecord" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition">
+          <button id="btnAddMarkRecord" type="button" style="background:#047857;color:#ffffff;" class="px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer shadow-xs">
             Save &amp; Generate Result Card
           </button>
         </div>
@@ -104,10 +104,10 @@ mountView(`
         <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200">
           <h3 class="text-sm font-bold text-slate-800">Official Test Result Card</h3>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btnCopyResultText" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">Copy Text</button>
-            <button type="button" id="btnWhatsappResultCard" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-green-600 text-white hover:bg-green-700">Send WhatsApp</button>
-            <button type="button" id="btnPrintResultCard" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">Print / Save PDF</button>
-            <button type="button" id="btnCloseResultCard" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300">Close</button>
+            <button type="button" id="btnCopyResultText" style="background:#4f46e5;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Copy Text</button>
+            <button type="button" id="btnWhatsappResultCard" style="background:#16a34a;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Send WhatsApp</button>
+            <button type="button" id="btnPrintResultCard" style="background:#047857;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Print / Save PDF</button>
+            <button type="button" id="btnCloseResultCard" style="background:#e2e8f0;color:#334155;" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Close</button>
           </div>
         </div>
         <div id="resultCardBody" class="p-5 max-h-[78vh] overflow-y-auto bg-slate-100"></div>
