@@ -1,5 +1,5 @@
 // ==========================================
-// TAB 9: MADANI QAIDA 100-MARKS TEST, QUESTIONS & RESULT CARD SYSTEM
+// TAB 9: MADANI QAIDA QUESTION-BASED 100-MARKS TEST & RESULT CARD SYSTEM
 // ==========================================
 const MADANI_QAIDA_SYLLABUS = [
   {
@@ -185,7 +185,7 @@ const MADANI_QAIDA_SYLLABUS = [
     ]
   },
   {
-    id: 'kalmas', short: '6 Kalmas', title: '6 Kalmas (Oral & Pronunciation)',
+    id: 'kalmas', short: '6 Kalmas', title: '6 Kalmas', isKalma: true,
     questions: [
       '1st Kalma (Tayyibah)',
       '2nd Kalma (Shahadah)',
@@ -218,8 +218,8 @@ const MADANI_QAIDA_SYLLABUS = [
 const QUICK_MISTAKE_TAGS = ['Makharij', 'Hije', 'Harakaat', 'Tajweed', 'Fluency', 'Perfect'];
 
 let activeMarkRows = [];
-let showQuestionPickers = true;
 let currentPreviewMarkId = null;
+let currentPreviewIsFull = false;
 
 function getGradeInfo(pct) {
   if (pct >= 90) return { grade: 'A+', label: 'Excellent', cls: 'bg-emerald-50 text-emerald-700' };
@@ -232,12 +232,14 @@ function getGradeInfo(pct) {
 function renderTopicPills() {
   const wrap = document.getElementById('qaidaTopicPills');
   if (!wrap) return;
-  const activeIds = new Set(activeMarkRows.map(r => r.syllabusId));
+  const counts = {};
+  activeMarkRows.forEach(r => { counts[r.syllabusId] = (counts[r.syllabusId] || 0) + 1; });
+
   wrap.innerHTML = MADANI_QAIDA_SYLLABUS.map(item => {
-    const isOn = activeIds.has(item.id);
-    return `<button type="button" data-toggle-topic="${item.id}" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
-      isOn ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-    }">${escapeHtml(item.short)}</button>`;
+    const c = counts[item.id] || 0;
+    return `<button type="button" data-add-topic="${item.id}" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+      c > 0 ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+    }">${escapeHtml(item.short)}${c > 0 ? ` (${c})` : ''}</button>`;
   }).join('');
 }
 
@@ -261,7 +263,7 @@ function updateLiveMarkTotals() {
   }
   if (hint) {
     if (activeMarkRows.length === 0) {
-      hint.textContent = 'Kam az kam 1 sabaq/topic add karein.';
+      hint.textContent = 'Kam az kam 1 sawal/topic add karein.';
       hint.className = 'text-xs font-medium text-slate-500';
     } else if (totalSum === 100) {
       hint.textContent = 'Total exact 100 marks hai — Save karne ke liye ready!';
@@ -293,61 +295,57 @@ function renderActiveMarkRows() {
   empty.classList.add('hidden');
   container.innerHTML = activeMarkRows.map((row, idx) => {
     const qList = Array.isArray(row.questions) ? row.questions : [];
-    const asked = Array.isArray(row.askedQuestions) ? row.askedQuestions : [];
+    const labelText = row.isKalma ? 'Kalma Select:' : 'Sawal Select:';
+    const placeholderText = row.isKalma ? 'Kaunsa Kalma suna...' : 'Poocha gaya sawal yahan aayega...';
+
     return `
-      <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5" data-row-idx="${idx}">
+      <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2" data-row-idx="${idx}">
+        <!-- Line 1: Chapter, Marks & +Q / Remove -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+          <div class="md:col-span-6">
+            <input type="text" data-field="topic" value="${escapeHtml(row.topic)}" placeholder="Sabaq / Chapter Name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800" />
+          </div>
+          <div class="grid grid-cols-2 gap-2 md:col-span-4">
+            <input type="number" min="1" max="100" data-field="total" value="${row.total}" placeholder="Total" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-center" title="Total Marks" />
+            <input type="number" min="0" max="${row.total || 100}" data-field="obtained" value="${row.obtained}" placeholder="Obtained" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-indigo-700 text-center" title="Obtained Marks" />
+          </div>
+          <div class="md:col-span-2 flex justify-end gap-1">
+            <button type="button" data-dup-row="${idx}" class="px-2 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100" title="Isi chapter se ek aur sawal add karein">+Q</button>
+            <button type="button" data-remove-row="${idx}" class="px-2 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100" title="Remove">✕</button>
+          </div>
+        </div>
+
+        <!-- Line 2: Sawal / Kalma Category Dropdown + Input Line -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+          ${qList.length > 0 ? `
+            <div class="md:col-span-5">
+              <select data-q-select="${idx}" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/70 text-xs font-semibold text-emerald-900">
+                <option value="">-- ${labelText} --</option>
+                ${qList.map(q => `<option value="${escapeHtml(q)}" ${row.question === q ? 'selected' : ''}>${escapeHtml(q)}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+          <div class="${qList.length > 0 ? 'md:col-span-7' : 'md:col-span-12'}">
+            <input type="text" data-field="question" value="${escapeHtml(row.question || '')}" placeholder="${placeholderText}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800" />
+          </div>
+        </div>
+
+        <!-- Line 3: Ghalti Tags + Input Line -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+          <div class="md:col-span-7 flex flex-wrap items-center gap-1">
+            <span class="text-[11px] font-bold text-slate-500 mr-1">Ghalti:</span>
+            ${QUICK_MISTAKE_TAGS.map(tag => `
+              <button type="button" data-tag-row="${idx}" data-tag-val="${tag}" class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${
+                (row.note || '').includes(tag)
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+              }">${tag}</button>
+            `).join('')}
+          </div>
           <div class="md:col-span-5">
-            <input type="text" data-field="topic" value="${escapeHtml(row.topic)}" placeholder="Sabaq / Topic Name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800" />
-          </div>
-          <div class="grid grid-cols-2 gap-2 md:col-span-3">
-            <div>
-              <input type="number" min="1" max="100" data-field="total" value="${row.total}" placeholder="Total" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-center" title="Total Marks" />
-            </div>
-            <div>
-              <input type="number" min="0" max="${row.total || 100}" data-field="obtained" value="${row.obtained}" placeholder="Obtained" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-bold text-indigo-700 text-center" title="Obtained Marks" />
-            </div>
-          </div>
-          <div class="md:col-span-3">
             <input type="text" data-field="note" value="${escapeHtml(row.note || '')}" placeholder="Ghalti / Weakness note..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-700" />
           </div>
-          <div class="md:col-span-1 flex justify-end">
-            <button type="button" data-remove-row="${idx}" class="px-2 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100">✕</button>
-          </div>
         </div>
-
-        <!-- Quick Mistake Tags -->
-        <div class="flex flex-wrap items-center gap-1">
-          <span class="text-[11px] font-bold text-slate-500 mr-1">Ghalti:</span>
-          ${QUICK_MISTAKE_TAGS.map(tag => `
-            <button type="button" data-tag-row="${idx}" data-tag-val="${tag}" class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${
-              (row.note || '').includes(tag)
-                ? 'bg-rose-600 text-white border-rose-600'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-            }">${tag}</button>
-          `).join('')}
-        </div>
-
-        <!-- Selectable Questions / Kalmas Pills -->
-        ${showQuestionPickers && qList.length > 0 ? `
-          <div class="bg-emerald-50/80 border border-emerald-200/80 rounded-lg p-2 space-y-1.5">
-            <div class="text-[11px] font-bold text-emerald-900">
-              Pooche Gaye Sawalat / Kalmas Select Karein (${asked.length} selected):
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              ${qList.map((qText, qIdx) => {
-                const isSelected = asked.includes(qText);
-                return `
-                  <button type="button" data-q-row="${idx}" data-q-idx="${qIdx}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border text-left transition ${
-                    isSelected
-                      ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
-                      : 'bg-white text-emerald-950 border-emerald-200 hover:bg-emerald-100'
-                  }">${isSelected ? '✓ ' : '+ '}${escapeHtml(qText)}</button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        ` : ''}
       </div>
     `;
   }).join('');
@@ -357,7 +355,7 @@ function renderActiveMarkRows() {
 
 function autoSplit100() {
   const n = activeMarkRows.length;
-  if (n === 0) return showToast('Pehle asbaq select karein!');
+  if (n === 0) return showToast('Pehle sawal/chapter add karein!');
   const base = Math.floor(100 / n);
   let rem = 100 % n;
   activeMarkRows.forEach(r => {
@@ -366,7 +364,20 @@ function autoSplit100() {
     if (Number(r.obtained) > r.total) r.obtained = r.total;
   });
   renderActiveMarkRows();
-  showToast('100 marks sab asbaq par barabar baant diye gaye!');
+  showToast('100 marks sab sawalon par barabar baant diye gaye!');
+}
+
+function createRowFromSyllabus(item) {
+  return {
+    syllabusId: item.id,
+    topic: item.title,
+    isKalma: Boolean(item.isKalma),
+    questions: item.questions || [],
+    question: '',
+    total: 10,
+    obtained: '',
+    note: ''
+  };
 }
 
 function applySyllabusPreset(preset) {
@@ -386,25 +397,12 @@ function applySyllabusPreset(preset) {
     title = 'Madani Qaida Test (Sabaq 16-22)';
   }
 
-  activeMarkRows = ids.map(id => {
-    const item = MADANI_QAIDA_SYLLABUS.find(x => x.id === id);
-    return {
-      syllabusId: item.id,
-      topic: item.title,
-      questions: item.questions || [],
-      askedQuestions: [],
-      total: 0,
-      obtained: '',
-      note: ''
-    };
-  });
-
+  activeMarkRows = ids.map(id => createRowFromSyllabus(MADANI_QAIDA_SYLLABUS.find(x => x.id === id)));
   const titleEl = document.getElementById('markTestTitle');
   if (titleEl && !titleEl.value.trim()) titleEl.value = title;
   autoSplit100();
 }
 
-// CLEAN RESULT CARD (FOR PARENTS) vs FULL RECORD (WITH ASKED QUESTIONS)
 function buildResultCardHtml(m, includeQuestions = false) {
   const stu = (state.students || []).find(s => s.id === m.studentId);
   const stuName = stu ? `${stu.name} (${stu.rollNo})` : 'Student';
@@ -413,14 +411,14 @@ function buildResultCardHtml(m, includeQuestions = false) {
   const dateStr = m.date || new Date().toISOString().slice(0, 10);
   const rows = Array.isArray(m.breakdown) && m.breakdown.length > 0
     ? m.breakdown
-    : [{ topic: m.subject || m.testTitle, total: m.total, obtained: m.obtained, note: m.overallNote || '-', askedQuestions: [] }];
+    : [{ topic: m.subject || m.testTitle, total: m.total, obtained: m.obtained, note: m.overallNote || '-', question: '' }];
 
   return `
     <div style="background:#FAF7F0; border:2px solid #C59638; border-radius:16px; overflow:hidden; font-family:system-ui,-apple-system,sans-serif; color:#1E293B;">
       <div style="background:linear-gradient(90deg,#063322,#0A4D33); color:#FFFFFF; padding:18px 22px; border-bottom:3px solid #C59638; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
           <div style="font-size:18px; font-weight:800; letter-spacing:-0.2px;">Raza Tutors — Online Quran Academy</div>
-          <div style="font-size:11px; color:#E6CFA0; margin-top:2px;">${includeQuestions ? 'Full Test Record (Asked Questions &amp; Mistakes Log)' : 'Official Test Evaluation &amp; Progress Report'}</div>
+          <div style="font-size:11px; color:#E6CFA0; margin-top:2px;">${includeQuestions ? 'Full Test Record Invoice (Questions &amp; Mistakes)' : 'Official Test Evaluation &amp; Progress Report'}</div>
         </div>
         <div style="text-align:right; font-size:11px; color:#E6CFA0;">
           <div><strong>WhatsApp:</strong> +92 334 7733821</div>
@@ -451,14 +449,14 @@ function buildResultCardHtml(m, includeQuestions = false) {
           </thead>
           <tbody>
             ${rows.map((r, i) => {
-              const asked = Array.isArray(r.askedQuestions) ? r.askedQuestions : [];
+              const qStr = r.question || (Array.isArray(r.askedQuestions) ? r.askedQuestions.join(' • ') : '');
               return `
                 <tr style="background:${i % 2 === 0 ? '#FFFDF8' : '#FAF7F0'}; border-bottom:1px solid #E2E8F0;">
                   <td style="padding:8px 10px; font-weight:600; color:#0F172A; vertical-align:top;">
                     <div>${escapeHtml(r.topic)}</div>
-                    ${includeQuestions && asked.length > 0 ? `
-                      <div style="margin-top:5px; font-size:11px; font-weight:500; color:#0A4D33; background:#ECFDF5; border:1px solid #A7F3D0; border-radius:6px; padding:4px 7px;">
-                        <strong>Pooche Gaye Sawalat:</strong> ${asked.map(q => escapeHtml(q)).join(' • ')}
+                    ${includeQuestions && qStr ? `
+                      <div style="margin-top:4px; font-size:11px; font-weight:500; color:#0A4D33; background:#ECFDF5; border:1px solid #A7F3D0; border-radius:6px; padding:3px 7px;">
+                        <strong>Sawal:</strong> ${escapeHtml(qStr)}
                       </div>
                     ` : ''}
                   </td>
@@ -492,44 +490,48 @@ function buildResultCardHtml(m, includeQuestions = false) {
   `;
 }
 
-function openResultCardModal(markId, includeQuestions = false) {
-  const m = (state.marks || []).find(x => x.id === markId);
-  if (!m) return;
-  currentPreviewMarkId = markId;
-  const heading = document.querySelector('#resultCardModal h3');
-  if (heading) {
-    heading.textContent = includeQuestions
-      ? 'Full Test Record (Questions & Mistakes)'
-      : 'Official Test Result Card';
-  }
-  document.getElementById('resultCardBody').innerHTML = buildResultCardHtml(m, includeQuestions);
-  document.getElementById('resultCardModal').classList.remove('hidden');
-}
-
-function sendResultToWhatsApp(markId) {
-  const m = (state.marks || []).find(x => x.id === markId);
-  if (!m) return;
+function buildResultText(m, includeQuestions = false) {
   const stu = (state.students || []).find(s => s.id === m.studentId);
   const pct = m.total > 0 ? Math.round((m.obtained / m.total) * 100) : 0;
   const g = getGradeInfo(pct);
   const rows = Array.isArray(m.breakdown) && m.breakdown.length > 0 ? m.breakdown : [];
 
   let msg = `*Raza Tutors — Online Quran Academy*\n`;
-  msg += `*Test Result Card*\n`;
+  msg += includeQuestions ? `*Full Test Record (Invoice)*\n` : `*Official Test Result Card*\n`;
   msg += `Student: *${stu ? stu.name : 'Student'}*\n`;
   msg += `Test: ${m.testTitle}\n`;
   msg += `Date: ${m.date || '-'}\n`;
   msg += `------------------\n`;
-  if (rows.length > 0) {
-    rows.forEach(r => {
-      msg += `• ${r.topic}: *${r.obtained}/${r.total}*${r.note ? ` (${r.note})` : ''}\n`;
-    });
-    msg += `------------------\n`;
-  }
+  rows.forEach(r => {
+    const qStr = r.question || (Array.isArray(r.askedQuestions) ? r.askedQuestions.join(', ') : '');
+    msg += `• ${r.topic}: *${r.obtained}/${r.total}*${r.note ? ` (${r.note})` : ''}\n`;
+    if (includeQuestions && qStr) msg += `   ↳ Sawal: ${qStr}\n`;
+  });
+  msg += `------------------\n`;
   msg += `*Total Marks: ${m.obtained} / ${m.total} (${pct}%)*\n`;
   msg += `*Grade: ${g.grade} (${g.label})*\n`;
   if (m.overallNote) msg += `Teacher Note: ${m.overallNote}\n`;
+  return msg;
+}
 
+function openResultCardModal(markId, includeQuestions = false) {
+  const m = (state.marks || []).find(x => x.id === markId);
+  if (!m) return;
+  currentPreviewMarkId = markId;
+  currentPreviewIsFull = includeQuestions;
+  const heading = document.querySelector('#resultCardModal h3');
+  if (heading) {
+    heading.textContent = includeQuestions ? 'Full Test Record (Invoice)' : 'Official Test Result Card';
+  }
+  document.getElementById('resultCardBody').innerHTML = buildResultCardHtml(m, includeQuestions);
+  document.getElementById('resultCardModal').classList.remove('hidden');
+}
+
+function sendResultToWhatsApp(markId, includeQuestions = false) {
+  const m = (state.marks || []).find(x => x.id === markId);
+  if (!m) return;
+  const stu = (state.students || []).find(s => s.id === m.studentId);
+  const msg = buildResultText(m, includeQuestions);
   const phoneDigits = stu && stu.phone ? String(stu.phone).replace(/[^0-9]/g, '') : '';
   const url = phoneDigits
     ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(msg)}`
@@ -563,7 +565,7 @@ function renderMarksSection() {
     const stu = (state.students || []).find(s => s.id === m.studentId);
     const pct = m.total > 0 ? Math.round((m.obtained / m.total) * 100) : 0;
     const g = getGradeInfo(pct);
-    const topicCount = Array.isArray(m.breakdown) ? `${m.breakdown.length} topics` : escapeHtml(m.subject || '-');
+    const topicCount = Array.isArray(m.breakdown) ? `${m.breakdown.length} questions/items` : escapeHtml(m.subject || '-');
     return `
       <tr>
         <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(stu ? `${stu.rollNo} - ${stu.name}` : 'Removed')}</td>
@@ -585,32 +587,91 @@ function renderMarksSection() {
   }).join('');
 }
 
-// Preset, Topic, Mistake Tag & Question Pill Listeners
+async function handleSaveTest(openAsFullRecord = false) {
+  const studentId = document.getElementById('markStudentSelect').value;
+  const testTitle = document.getElementById('markTestTitle').value.trim();
+  const date = document.getElementById('markTestDate').value || new Date().toISOString().slice(0, 10);
+  const overallNote = document.getElementById('markOverallNote').value.trim();
+
+  if (!studentId || !testTitle) return showToast('Student chunein aur Test Title likhein!');
+  if (activeMarkRows.length === 0) return showToast('Kam az kam 1 sawal/chapter add karein!');
+
+  let totalSum = 0;
+  let obtainedSum = 0;
+  for (const r of activeMarkRows) {
+    const t = Number(r.total);
+    const o = Number(r.obtained);
+    if (!r.topic.trim()) return showToast('Har row ka Chapter/Topic naam likhein!');
+    if (!Number.isFinite(t) || t <= 0) return showToast(`"${r.topic}" ke Total marks sahi likhein!`);
+    if (r.obtained === '' || !Number.isFinite(o) || o < 0 || o > t) {
+      return showToast(`"${r.topic}" ke Obtained marks 0 se ${t} ke darmiyan likhein!`);
+    }
+    totalSum += t;
+    obtainedSum += o;
+  }
+
+  if (totalSum !== 100) {
+    return showToast(`Grand Total exact 100 hona chahiye (abhi ${totalSum} hai). Auto-Split 100 use karein!`);
+  }
+
+  const newRecord = {
+    id: 'mk_' + Date.now(),
+    studentId,
+    testTitle,
+    date,
+    subject: `${activeMarkRows.length} Questions`,
+    obtained: obtainedSum,
+    total: 100,
+    overallNote,
+    breakdown: activeMarkRows.map(r => ({
+      topic: r.topic.trim(),
+      question: (r.question || '').trim(),
+      total: Number(r.total),
+      obtained: Number(r.obtained),
+      note: (r.note || '').trim()
+    }))
+  };
+
+  state.marks.unshift(newRecord);
+  document.getElementById('markTestTitle').value = '';
+  document.getElementById('markOverallNote').value = '';
+  activeMarkRows = [];
+  await saveState();
+  renderMarksSection();
+  openResultCardModal(newRecord.id, openAsFullRecord);
+  showToast(openAsFullRecord ? 'Full Record Invoice saved!' : 'Result Card saved!');
+}
+
+// Click Listeners (Presets, Add Chapter, +Q Duplicate, Remove, Mistake Tags)
 document.getElementById('viewMarks').addEventListener('click', (e) => {
   const presetBtn = e.target.closest('button[data-preset]');
   if (presetBtn) return applySyllabusPreset(presetBtn.getAttribute('data-preset'));
 
-  const pill = e.target.closest('button[data-toggle-topic]');
-  if (pill) {
-    const id = pill.getAttribute('data-toggle-topic');
-    const existingIdx = activeMarkRows.findIndex(r => r.syllabusId === id);
-    if (existingIdx >= 0) {
-      activeMarkRows.splice(existingIdx, 1);
-    } else {
-      const item = MADANI_QAIDA_SYLLABUS.find(x => x.id === id);
-      if (item) {
-        activeMarkRows.push({
-          syllabusId: item.id,
-          topic: item.title,
-          questions: item.questions || [],
-          askedQuestions: [],
-          total: 10,
-          obtained: '',
-          note: ''
-        });
-      }
+  const addBtn = e.target.closest('button[data-add-topic]');
+  if (addBtn) {
+    const id = addBtn.getAttribute('data-add-topic');
+    const item = MADANI_QAIDA_SYLLABUS.find(x => x.id === id);
+    if (item) {
+      activeMarkRows.push(createRowFromSyllabus(item));
+      renderActiveMarkRows();
     }
-    return renderActiveMarkRows();
+    return;
+  }
+
+  const dupBtn = e.target.closest('button[data-dup-row]');
+  if (dupBtn) {
+    const idx = Number(dupBtn.getAttribute('data-dup-row'));
+    const orig = activeMarkRows[idx];
+    if (orig) {
+      activeMarkRows.splice(idx + 1, 0, {
+        ...orig,
+        question: '',
+        obtained: '',
+        note: ''
+      });
+      renderActiveMarkRows();
+    }
+    return;
   }
 
   const removeBtn = e.target.closest('button[data-remove-row]');
@@ -636,21 +697,16 @@ document.getElementById('viewMarks').addEventListener('click', (e) => {
     }
     return renderActiveMarkRows();
   }
+});
 
-  const qBtn = e.target.closest('button[data-q-row]');
-  if (qBtn) {
-    const rowIdx = Number(qBtn.getAttribute('data-q-row'));
-    const qIdx = Number(qBtn.getAttribute('data-q-idx'));
-    const row = activeMarkRows[rowIdx];
-    if (!row || !Array.isArray(row.questions)) return;
-    const qText = row.questions[qIdx];
-    if (!qText) return;
-    if (!Array.isArray(row.askedQuestions)) row.askedQuestions = [];
-    const pos = row.askedQuestions.indexOf(qText);
-    if (pos >= 0) row.askedQuestions.splice(pos, 1);
-    else row.askedQuestions.push(qText);
-    return renderActiveMarkRows();
-  }
+// Dropdown & Input Listeners
+document.getElementById('markRowsContainer').addEventListener('change', (e) => {
+  const qSel = e.target.closest('select[data-q-select]');
+  if (!qSel) return;
+  const idx = Number(qSel.getAttribute('data-q-select'));
+  if (!activeMarkRows[idx]) return;
+  activeMarkRows[idx].question = qSel.value;
+  renderActiveMarkRows();
 });
 
 document.getElementById('markRowsContainer').addEventListener('input', (e) => {
@@ -669,8 +725,9 @@ document.getElementById('btnAddCustomTopic').addEventListener('click', () => {
   activeMarkRows.push({
     syllabusId: 'custom_' + Date.now(),
     topic: '',
+    isKalma: false,
     questions: [],
-    askedQuestions: [],
+    question: '',
     total: 10,
     obtained: '',
     note: ''
@@ -684,69 +741,10 @@ document.getElementById('btnClearTopics').addEventListener('click', () => {
 });
 
 document.getElementById('btnAutoSplit100').addEventListener('click', autoSplit100);
+document.getElementById('btnAddMarkRecord').addEventListener('click', () => handleSaveTest(false));
+document.getElementById('btnSaveFullRecord').addEventListener('click', () => handleSaveTest(true));
 
-document.getElementById('btnToggleGuides').addEventListener('click', () => {
-  showQuestionPickers = !showQuestionPickers;
-  renderActiveMarkRows();
-});
-
-// Save 100-Marks Test
-document.getElementById('btnAddMarkRecord').addEventListener('click', async () => {
-  const studentId = document.getElementById('markStudentSelect').value;
-  const testTitle = document.getElementById('markTestTitle').value.trim();
-  const date = document.getElementById('markTestDate').value || new Date().toISOString().slice(0, 10);
-  const overallNote = document.getElementById('markOverallNote').value.trim();
-
-  if (!studentId || !testTitle) return showToast('Student chunein aur Test Title likhein!');
-  if (activeMarkRows.length === 0) return showToast('Kam az kam 1 sabaq/topic add karein!');
-
-  let totalSum = 0;
-  let obtainedSum = 0;
-  for (const r of activeMarkRows) {
-    const t = Number(r.total);
-    const o = Number(r.obtained);
-    if (!r.topic.trim()) return showToast('Har row ka Topic/Sabaq naam likhein!');
-    if (!Number.isFinite(t) || t <= 0) return showToast(`"${r.topic}" ke Total marks sahi likhein!`);
-    if (r.obtained === '' || !Number.isFinite(o) || o < 0 || o > t) {
-      return showToast(`"${r.topic}" ke Obtained marks 0 se ${t} ke darmiyan likhein!`);
-    }
-    totalSum += t;
-    obtainedSum += o;
-  }
-
-  if (totalSum !== 100) {
-    return showToast(`Grand Total exact 100 hona chahiye (abhi ${totalSum} hai). Auto-Split 100 use karein!`);
-  }
-
-  const newRecord = {
-    id: 'mk_' + Date.now(),
-    studentId,
-    testTitle,
-    date,
-    subject: `${activeMarkRows.length} Topics (Madani Qaida)`,
-    obtained: obtainedSum,
-    total: 100,
-    overallNote,
-    breakdown: activeMarkRows.map(r => ({
-      topic: r.topic.trim(),
-      total: Number(r.total),
-      obtained: Number(r.obtained),
-      note: (r.note || '').trim(),
-      askedQuestions: Array.isArray(r.askedQuestions) ? [...r.askedQuestions] : []
-    }))
-  };
-
-  state.marks.unshift(newRecord);
-  document.getElementById('markTestTitle').value = '';
-  document.getElementById('markOverallNote').value = '';
-  activeMarkRows = [];
-  await saveState();
-  renderMarksSection();
-  openResultCardModal(newRecord.id, false);
-  showToast('100-Marks Test & Questions saved!');
-});
-
-// Table Actions (Full Record, Result Card, WhatsApp, Delete)
+// Table Actions
 document.getElementById('marksTableBody').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
@@ -755,7 +753,7 @@ document.getElementById('marksTableBody').addEventListener('click', async (e) =>
 
   if (action === 'view-record') return openResultCardModal(id, true);
   if (action === 'view-card') return openResultCardModal(id, false);
-  if (action === 'wa-card') return sendResultToWhatsApp(id);
+  if (action === 'wa-card') return sendResultToWhatsApp(id, false);
 
   if (action === 'delete-mark') {
     const item = (state.marks || []).find(m => m.id === id);
@@ -773,13 +771,24 @@ document.getElementById('marksTableBody').addEventListener('click', async (e) =>
   }
 });
 
-// Modal Actions
+// Modal Actions (Copy, WhatsApp, Print PDF, Close)
 document.getElementById('btnCloseResultCard').addEventListener('click', () => {
   document.getElementById('resultCardModal').classList.add('hidden');
 });
 
+document.getElementById('btnCopyResultText').addEventListener('click', async () => {
+  const m = (state.marks || []).find(x => x.id === currentPreviewMarkId);
+  if (!m) return;
+  try {
+    await navigator.clipboard.writeText(buildResultText(m, currentPreviewIsFull));
+    showToast('Report text copied!');
+  } catch {
+    showToast('Copy failed — WhatsApp button use karein.');
+  }
+});
+
 document.getElementById('btnWhatsappResultCard').addEventListener('click', () => {
-  if (currentPreviewMarkId) sendResultToWhatsApp(currentPreviewMarkId);
+  if (currentPreviewMarkId) sendResultToWhatsApp(currentPreviewMarkId, currentPreviewIsFull);
 });
 
 document.getElementById('btnPrintResultCard').addEventListener('click', () => {
