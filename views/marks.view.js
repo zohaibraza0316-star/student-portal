@@ -5,7 +5,7 @@ mountView(`
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h2 class="text-sm font-bold text-slate-800 uppercase">Madani Qaida &amp; Quran Test Builder (100 Marks)</h2>
-          <p class="text-xs text-slate-500">Asbaq select karein, Auto-Split 100 dabayein, har sabaq ke marks aur ghalti note karein.</p>
+          <p class="text-xs text-slate-500">Chapter select karein, har chapter mein "+Q" se jitne chahein sawal add karein, aur Auto-Split 100 dabayein.</p>
         </div>
         <div id="markLiveSummary" class="flex items-center gap-2 text-xs font-bold">
           <span id="markTotalBadge" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Total: 0 / 100</span>
@@ -36,45 +36,45 @@ mountView(`
       <!-- Quick Syllabus Picker -->
       <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold text-slate-700 uppercase">1. Syllabus Select Karein (Click to Add/Remove)</span>
+          <span class="text-xs font-bold text-slate-700 uppercase">1. Chapter / Kalma Add Karein (Click to Add)</span>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" data-preset="s1_9_kalma" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Sabaq 1-9 + Kalmas</button>
             <button type="button" data-preset="s1_5" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Sabaq 1-5</button>
             <button type="button" data-preset="s10_15" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Sabaq 10-15</button>
             <button type="button" data-preset="s16_22" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Sabaq 16-22</button>
-            <button type="button" id="btnAddCustomTopic" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">+ Custom Topic</button>
+            <button type="button" id="btnAddCustomTopic" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">+ Custom Sawal</button>
             <button type="button" id="btnClearTopics" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Clear</button>
           </div>
         </div>
-        <div id="qaidaTopicPills" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-1"></div>
+        <div id="qaidaTopicPills" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pt-1"></div>
       </div>
 
       <!-- Active Test Rows -->
       <div class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold text-slate-700 uppercase">2. Marks &amp; Mistakes Entry</span>
-          <div class="flex items-center gap-2">
-            <button type="button" id="btnAutoSplit100" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition">
-              Auto-Split 100 Marks
-            </button>
-            <button type="button" id="btnToggleGuides" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              Show/Hide Sawal Guide
-            </button>
-          </div>
+          <span class="text-xs font-bold text-slate-700 uppercase">2. Sawal, Marks &amp; Ghalti Entry</span>
+          <button type="button" id="btnAutoSplit100" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition">
+            Auto-Split 100 Marks
+          </button>
         </div>
 
         <div id="markRowsContainer" class="space-y-2.5"></div>
         <div id="markRowsEmpty" class="py-6 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
-          Upar se asbaq select karein ya <strong>"Sabaq 1-9 + Kalmas"</strong> dabakar test shuru karein.
+          Upar se koi bhi chapter/kalma select karein — ek hi chapter se 2-3 sawal poochne ke liye row par <strong>"+Q"</strong> dabayein.
         </div>
       </div>
 
-      <!-- Save Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+      <!-- Save Bar (2 Separate Buttons) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
         <p id="markValidationHint" class="text-xs font-medium text-slate-500">Grand Total exact 100 hona zaroori hai.</p>
-        <button id="btnAddMarkRecord" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition">
-          + Save 100-Marks Test &amp; Generate Result Card
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSaveFullRecord" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition">
+            Save &amp; Full Record (Invoice)
+          </button>
+          <button id="btnAddMarkRecord" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition">
+            Save &amp; Generate Result Card
+          </button>
+        </div>
       </div>
     </div>
 
@@ -98,14 +98,15 @@ mountView(`
       <div id="marksEmptyState" class="hidden py-10 text-center text-slate-500 text-sm">No test results added yet.</div>
     </div>
 
-    <!-- Result Card Preview Modal -->
+    <!-- Result Card / Full Record Modal -->
     <div id="resultCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 my-auto">
-        <div class="flex items-center justify-between px-5 py-3 bg-slate-50 border-b border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200">
           <h3 class="text-sm font-bold text-slate-800">Official Test Result Card</h3>
-          <div class="flex items-center gap-2">
-            <button type="button" id="btnPrintResultCard" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">Print / Save PDF</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnCopyResultText" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">Copy Text</button>
             <button type="button" id="btnWhatsappResultCard" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-green-600 text-white hover:bg-green-700">Send WhatsApp</button>
+            <button type="button" id="btnPrintResultCard" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">Print / Save PDF</button>
             <button type="button" id="btnCloseResultCard" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300">Close</button>
           </div>
         </div>
