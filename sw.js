@@ -1,7 +1,7 @@
 // ==========================================
 // RAZA TUTORS — OFFLINE-FIRST + FIREBASE SAFE SERVICE WORKER
 // ==========================================
-const CACHE_NAME = 'raza-tutors-offline-pwa-v5.8';
+const CACHE_NAME = 'raza-tutors-offline-pwa-v5.9';
 
 const PRECACHE_ASSETS = [
   "./",
