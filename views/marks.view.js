@@ -100,10 +100,11 @@ mountView(`
 
     <!-- Result Card / Full Record Modal -->
     <div id="resultCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 my-auto">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 my-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200">
           <h3 class="text-sm font-bold text-slate-800">Official Test Result Card</h3>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnDownloadResultPng" style="background:#C59638;color:#063322;" class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer">Download HD PNG</button>
             <button type="button" id="btnCopyResultText" style="background:#4f46e5;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Copy Text</button>
             <button type="button" id="btnWhatsappResultCard" style="background:#16a34a;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Send WhatsApp</button>
             <button type="button" id="btnPrintResultCard" style="background:#047857;color:#ffffff;" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Print / Save PDF</button>
